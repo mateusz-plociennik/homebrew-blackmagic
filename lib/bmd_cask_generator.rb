@@ -120,7 +120,8 @@ module BmdCaskGenerator
       raise GeneratorError, "pkg receipts share no common prefix: #{identifiers.join(", ")}" if prefix.empty?
 
       product_prefix = prefix.split(".").last
-      return "(?:#{identifiers.map { |identifier| Regexp.escape(identifier) }.join("|")})" if
+      escaped_identifiers = identifiers.map { |identifier| Regexp.escape(identifier) }.join("|")
+      return "(?:#{escaped_identifiers})" if
         prefix.end_with?(".") || product_prefix.length < 4
 
       "#{prefix}.*"
@@ -150,6 +151,14 @@ module BmdCaskGenerator
       else
         name_list.map(&:dump).join(", ")
       end
+      version_interpolation = "\#{version}"
+      url = url_template.dump.gsub('\#{version}', version_interpolation)
+      depends_on = if macos_symbol
+        "macos: :#{macos_symbol}"
+      else
+        ":macos"
+      end
+      pkg = pkg_filename.dump.gsub('\#{version}', version_interpolation)
 
       <<~CASK
         cask #{token.dump} do
@@ -159,7 +168,7 @@ module BmdCaskGenerator
           version #{version.dump}
           sha256 #{sha256.dump}
 
-          url #{url_template.dump.gsub('\#{version}', '#{version}')},
+          url #{url},
               using: BmdDownloadStrategy,
               data:  { "product" => #{product.dump} }
           name #{name_line}
@@ -172,9 +181,9 @@ module BmdCaskGenerator
             strategy :json, &BmdCatalog::MAC_RELEASES
           end
 
-          depends_on #{macos_symbol ? "macos: :#{macos_symbol}" : ":macos"}
+          depends_on #{depends_on}
 
-          pkg #{pkg_filename.dump.gsub('\#{version}', '#{version}')}
+          pkg #{pkg}
 
           uninstall pkgutil: #{pkgutil_regex.dump}
         end
@@ -202,10 +211,11 @@ module BmdCaskGenerator
       # cannot read it, which stops the scaffold either way.
       terms = BmdCatalog.requires_terms?(release)
       if terms && !BmdConfig.accepts_terms?
+        terms_text = BmdTerms.text(release["termsAndConditions"], timeout:)
         raise GeneratorError, <<~MESSAGE
           "#{release["name"]}" requires accepting Blackmagic Design's licence agreement.
 
-          #{BmdTerms.text(release["termsAndConditions"], timeout:)}
+          #{terms_text}
 
           (#{BmdTerms.url(release["termsAndConditions"])})
 
@@ -361,9 +371,8 @@ module BmdCaskGenerator
         apps_at_root = Dir.glob(File.join(mountpoint, "*.app"))
         if pkgs.size != 1
           shape = if apps_at_root.any?
-            "a plain dmg with an app (#{apps_at_root.map do |a|
-              File.basename(a)
-            end.join(", ")})"
+            app_names = apps_at_root.map { |app| File.basename(app) }.join(", ")
+            "a plain dmg with an app (#{app_names})"
           else
             "#{pkgs.size} pkgs"
           end

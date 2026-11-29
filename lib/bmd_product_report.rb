@@ -117,18 +117,22 @@ module BmdProductReport
       out, err, status = Open3.capture3("gh", *args, stdin_data: stdin.to_s)
       return out if status.success?
 
-      raise ReportError, "gh #{args.first(2).join(" ")} failed (#{status.exitstatus}): #{err.strip}"
+      command = args.first(2).join(" ")
+      raise ReportError, "gh #{command} failed (#{status.exitstatus}): #{err.strip}"
     rescue SystemCallError => e
-      raise ReportError, "gh #{args.first(2).join(" ")} failed: #{e.message}"
+      command = args.first(2).join(" ")
+      raise ReportError, "gh #{command} failed: #{e.message}"
     end
 
     def gh_json(*args)
       data = JSON.parse(gh(*args))
-      raise ReportError, "gh #{args.first(2).join(" ")} returned #{data.class}, not Array" unless data.is_a?(Array)
+      command = args.first(2).join(" ")
+      raise ReportError, "gh #{command} returned #{data.class}, not Array" unless data.is_a?(Array)
 
       data
     rescue JSON::ParserError => e
-      raise ReportError, "gh #{args.first(2).join(" ")} returned invalid JSON: #{e.message}"
+      command = args.first(2).join(" ")
+      raise ReportError, "gh #{command} returned invalid JSON: #{e.message}"
     end
 
     def find_open_issue(missing_names)

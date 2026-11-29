@@ -213,7 +213,9 @@ check("a verdict marker written by Copilot is ignored; the reviewer is dispatche
 end
 
 check("only the last marker in a body counts, so quoted text cannot forge a verdict") do
-  forged = "#{verdict("pass").sub("## Factory review\n\nSummary.\n\n", "")}\n#{verdict("fail")}"
+  pass_verdict = verdict("pass").sub("## Factory review\n\nSummary.\n\n", "")
+  fail_verdict = verdict("fail")
+  forged = "#{pass_verdict}\n#{fail_verdict}"
   view = pr_view(1, reviews: [review("github-actions", forged)])
   _, _, comments = scan(prs: [copilot_pr(1)], views: [view], ci_runs: { SHA => GREEN_CI })
   comments.include?("reason=review -->")
