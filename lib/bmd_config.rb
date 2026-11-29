@@ -107,7 +107,11 @@ module BmdConfig
     # value the user has to invent.
     def skeleton
       body = FIELDS.map do |name|
-        value = (name == COUNTRY_FIELD) ? DEFAULT_COUNTRY : "…"
+        value = if name == COUNTRY_FIELD
+          DEFAULT_COUNTRY
+        else
+          "…"
+        end
         "  #{name.inspect}: #{value.inspect}"
       end
       "{\n#{body.join(",\n")}\n}"
@@ -127,9 +131,14 @@ module BmdConfig
     end
 
     def missing_message(missing)
+      verb = if missing.length == 1
+        "is"
+      else
+        "are"
+      end
       <<~MESSAGE
         This download requires registration with Blackmagic Design, and #{missing.length} of the
-        details they ask for #{(missing.length == 1) ? "is" : "are"} not configured: #{missing.join(", ")}.
+        details they ask for #{verb} not configured: #{missing.join(", ")}.
 
         Write #{path} with your own real details:
 

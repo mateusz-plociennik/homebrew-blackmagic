@@ -30,7 +30,8 @@ def check(description)
 
   puts "  ok  #{description}"
 rescue => e
-  FAILURES.list << "#{description}\n        #{e.message.lines.first.to_s.strip}"
+  message = e.message.lines.first.to_s.strip
+  FAILURES.list << "#{description}\n        #{message}"
   puts "FAIL  #{description}"
 end
 
