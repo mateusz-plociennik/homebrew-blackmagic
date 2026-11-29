@@ -159,12 +159,15 @@ module BmdCatalog
       # Not reachable against today's catalog — no (product, version) pair carries both a bare and an
       # ` Update` name. If upstream ever ships both, picking one by position would pin a `sha256`
       # against whichever the catalog happened to list first, so refuse and name them instead.
-      raise CatalogError, <<~MESSAGE if matches.length > 1
-        "#{product} #{version}" matches #{matches.length} releases in Blackmagic's catalog:
-        #{matches.map { |entry| "  #{entry["name"]}" }.join("\n")}
+      if matches.length > 1
+        match_names = matches.map { |entry| "  #{entry["name"]}" }.join("\n")
+        raise CatalogError, <<~MESSAGE
+          "#{product} #{version}" matches #{matches.length} releases in Blackmagic's catalog:
+          #{match_names}
 
-        Ambiguous, so nothing was downloaded. #{CATALOG_URL}
-      MESSAGE
+          Ambiguous, so nothing was downloaded. #{CATALOG_URL}
+        MESSAGE
+      end
 
       release = matches.first
       return release if release.dig("urls", PLATFORM)&.first&.fetch("downloadId", nil).present?

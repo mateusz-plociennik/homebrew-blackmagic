@@ -62,9 +62,14 @@ module BmdResolver
       response = result.stdout.strip
       return response if result.success? && response.start_with?("https://")
 
+      response_summary = response.presence
+      if response_summary.nil?
+        exit_status = result.status.exitstatus
+        response_summary = "(empty, curl exited #{exit_status})"
+      end
       raise RefusedError.new(endpoint, <<~MESSAGE)
         Blackmagic Design refused to issue a download URL. Their response was:
-          #{response.presence || "(empty, curl exited #{result.status.exitstatus})"}
+          #{response_summary}
         #{registration_hint(response)}
         This request is not retried automatically.
       MESSAGE

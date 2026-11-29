@@ -74,7 +74,11 @@ module BmdTerms
 
       depth = 0
       html[start..].to_enum(:scan, %r{<div\b|</div>}).each do
-        depth += Regexp.last_match(0).start_with?("</") ? -1 : 1
+        if Regexp.last_match(0).start_with?("</")
+          depth -= 1
+        else
+          depth += 1
+        end
         return html[start, Regexp.last_match.end(0)] if depth.zero?
       end
 
