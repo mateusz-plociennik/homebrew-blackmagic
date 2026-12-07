@@ -2,8 +2,8 @@ cask "blackmagic-davinci-resolve-studio" do
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_catalog"
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_download_strategy"
 
-  version "21.1.2"
-  sha256 "8e0e641fce2427ac122bfefd9ee2cf40308c9cb0d1e7dd7ca8981546ee341e78"
+  version "21.2.1"
+  sha256 "6cb3caa36c6b43b5461f44ac4451d2ee0aff40764c825caeb0d9e945592837e8"
 
   url "https://sw.blackmagicdesign.com/DaVinciResolve/v#{version}/DaVinci_Resolve_Studio_#{version}_Mac.zip",
       using: BmdDownloadStrategy,
