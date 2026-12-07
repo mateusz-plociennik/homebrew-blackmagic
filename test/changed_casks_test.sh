@@ -7,12 +7,14 @@ stub=$(mktemp -d)
 trap 'rm -rf "${stub}"' EXIT
 export PR=1 GITHUB_REPOSITORY=owner/repo PATH="${stub}:${PATH}"
 
-stub_gh() {
+stub_gh()
+{
   printf '#!/bin/sh\n%s\n' "$1" >"${stub}/gh"
   chmod +x "${stub}/gh"
 }
 
-fail() {
+fail()
+{
   echo "FAIL: $*"
   exit 1
 }
