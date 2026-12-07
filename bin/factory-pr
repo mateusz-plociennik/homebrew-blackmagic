@@ -3,7 +3,8 @@
 # hands it to a human. Factory PRs: authored by Copilot coding agent, `bump-*` branches, or labelled
 # `agent:review`. Like `bin/assign-copilot`, every trigger rescans the live state; events are wake-ups.
 #
-# The loop never approves or merges. Per PR, at most one step per scan, decided from GitHub alone:
+# The loop never approves, and merges only same-major cask bumps. Per PR, at most one step per scan,
+# decided from GitHub alone:
 #   Copilot working / CI running / review running / rework requested on this commit -> wait
 #   merge conflict, red CI, failed review                -> `@copilot` rework comment (one round)
 #   no CI on the head commit                            -> dispatch ci.yml (the PR's own `pull_request`
@@ -11,6 +12,8 @@
 #                                                          `.github/`: a dispatched run uses the branch's
 #                                                          workflow files with this repo's secrets
 #   green CI, no review of this commit                  -> dispatch factory-review.yml
+#   review passed, github-actions `bump-*` PR, same major -> mark ready, enable auto-merge: a stale
+#                                                          cask fails the online audit until merged
 #   review passed                                       -> mark ready, `ready-for-human`, ping the owner
 #   review says human-only checks remain                -> `ready-for-human`, stays draft
 #   rounds exhausted, Copilot silent or answering without a push, CI or reviewer won't run
@@ -69,7 +72,10 @@ elif $review == null then
   (if $review_running then "wait review"
    elif $review_attempts >= 2 then "block reviewer-failing"
    else "review -" end)
-elif $review.verdict == "pass" then "handoff pass"
+elif $review.verdict == "pass" then
+  (if $s.bump.bump_only == true and $s.bump.from != null and $s.bump.to != null
+      and ($s.bump.from | split(".")[0]) == ($s.bump.to | split(".")[0])
+   then "merge -" else "handoff pass" end)
 elif $review.verdict == "human" then "handoff human"
 else rework("review") end
 JQ
@@ -108,8 +114,9 @@ github_tree() {
 # Called as `if ! state=$(pr_state …)`, where `set -e` does not apply: every step returns on failure
 # itself, so a failed API call skips the PR instead of deciding on partial state.
 pr_state() {
-  local pr="$1" view sha base events copilot_runs branch ci_runs review_runs head_tree base_tree
-  view=$(gh pr view "$pr" --json number,isDraft,headRefName,headRefOid,baseRefName,mergeable,labels,comments,reviews) ||
+  local pr="$1" view sha base events copilot_runs branch ci_runs review_runs head_tree base_tree extra diff
+  local bump='null'
+  view=$(gh pr view "$pr" --json number,author,isDraft,headRefName,headRefOid,baseRefName,mergeable,labels,comments,reviews) ||
     return 1
   sha=$(jq -r .headRefOid <<<"$view") || return 1
   # Whole-tree comparison, not the PR's file list: that list stops at 100 files, so padding a PR
@@ -134,11 +141,24 @@ pr_state() {
   copilot_runs=$(jq -s . <<<"$copilot_runs") || return 1
   ci_runs=$(gh run list --workflow ci.yml --commit "$sha" --limit 50 --json status,conclusion,createdAt,url \
               --jq 'map({status, conclusion, url, at: (.createdAt | fromdateiso8601)})') || return 1
+  # Only bump-casks' own PRs may merge themselves; the versions come from the cask's `version` line.
+  # Commits by anyone but the bot or the owner (a Copilot rework, say), or files beyond one cask and
+  # the README, send it to a human.
+  if jq -e '(.headRefName | startswith("bump-")) and .author.login == "app/github-actions"' <<<"$view" >/dev/null; then
+    extra=$(gh pr view "$pr" --json commits,files) || return 1
+    diff=$(gh pr diff "$pr") || return 1
+    bump=$(jq -Rn --argjson x "$extra" --arg owner "$owner" '[inputs] as $l
+      | def v($sign): [$l[] | capture("^\\" + $sign + "  version \"(?<v>[^\"]+)\"$").v] | first;
+      {from: v("-"), to: v("+"),
+       bump_only: (([$x.commits[].authors[].login] - ["github-actions[bot]", $owner]) == []
+                   and ([$x.files[].path | select(. != "README.md")]
+                        | length == 1 and (.[0] | test("^Casks/[^/]+\\.rb$"))))}' <<<"$diff") || return 1
+  fi
   review_runs=$(jq --arg title "Review #$pr at $sha" \
                   'map(select(.displayTitle == $title) | {status, conclusion, at: (.createdAt | fromdateiso8601)})' \
                   <<<"$all_review_runs") || return 1
   jq -n --argjson v "$view" --argjson events "$events" --argjson active "$copilot_runs" \
-     --argjson ci "$ci_runs" --argjson rr "$review_runs" \
+     --argjson ci "$ci_runs" --argjson rr "$review_runs" --argjson bump "$bump" \
      --arg rework_login "$rework_login" --argjson now "$now" \
      --argjson workflow_changed "$([[ "$head_tree" == "$base_tree" ]] && echo false || echo true)" '
     def trusted: .author.login == "github-actions" or .author.login == $rework_login;
@@ -153,7 +173,7 @@ pr_state() {
       | map(select(.event == "copilot_work_started" and (.created_at | fromdateiso8601) > $last_block))) as $starts |
     {
       number: $v.number, draft: $v.isDraft, branch: $v.headRefName, sha: $v.headRefOid,
-      mergeable: $v.mergeable, labels: [$v.labels[].name], workflow_changed: $workflow_changed,
+      mergeable: $v.mergeable, labels: [$v.labels[].name], workflow_changed: $workflow_changed, bump: $bump,
       copilot_active: ($active | length > 0),
       copilot_working: ($starts | length > 0),
       copilot_started_at: ([$starts[].created_at | fromdateiso8601] | min),
@@ -214,6 +234,17 @@ handoff() {
   fi
 }
 
+# A same-major bump needs no human: enable auto-merge, which waits for the required checks. The handoff
+# marker stops the loop; a new push re-enters it as for any handoff.
+automerge() {
+  local pr="$1" state="$2" sha
+  sha=$(jq -r .sha <<<"$state")
+  [[ $(jq -r .draft <<<"$state") != true ]] || gh pr ready "$pr" >/dev/null || return 1
+  gh pr merge "$pr" --auto --merge --match-head-commit "$sha" >/dev/null || return 1
+  printf 'CI is green and the factory review passed on %s. Same-major bump (%s), so auto-merge is on.\n\n<!-- factory-handoff sha=%s verdict=auto -->\n' \
+    "$sha" "$(jq -r '"\(.bump.from) -> \(.bump.to)"' <<<"$state")" "$sha" | comment "$pr"
+}
+
 block() {
   local pr="$1" why="$2" state="$3" sha reason
   sha=$(jq -r .sha <<<"$state")
@@ -271,6 +302,7 @@ while read -r pr <&3; do
     review) gh workflow run factory-review.yml --ref main -f pr="$pr" -f sha="$sha" && ok=true || ok=false ;;
     rework) rework "$pr" "$reason" "$state" && ok=true || ok=false ;;
     handoff) handoff "$pr" "$reason" "$state" && ok=true || ok=false ;;
+    merge) automerge "$pr" "$state" && ok=true || ok=false ;;
     draft) gh pr ready "$pr" --undo >/dev/null && ok=true || ok=false ;;
     block) block "$pr" "$reason" "$state" && ok=true || ok=false ;;
     *) ok=false ;;

@@ -136,7 +136,9 @@ label, and moves it one step on each scan until a human can merge it:
 5. When the review passes, the loop marks the pull request ready, adds `ready-for-human`, and mentions
    the owner. When only human checks remain, it adds `ready-for-human` and ensures the pull request is
    draft before recording the handoff. Existing human handoffs at the same commit are also returned
-   to draft if necessary. You merge.
+   to draft if necessary. You merge. Exception: a `bump.yml` pull request whose version keeps its major
+   number gets auto-merge instead, so the tap does not fall behind (and fail the online audit) while
+   you are away. A major bump is handed to you like any other.
 6. After 3 rework rounds, or 6 hours without a Copilot push, it adds `agent:blocked` with the reason.
    Remove the label to resume with 3 new rounds.
    An unmatched activity start without a confirmed active run uses the same 6-hour deadline
@@ -144,7 +146,7 @@ label, and moves it one step on each scan until a human can merge it:
    Inspect and resolve any coding session before removing `agent:blocked`; this acknowledges old
    starts, while confirmed active runs and newer starts still hold the loop. API failures take no action.
 
-The loop never approves or merges. To see the next step for each pull request without acting, run
+The loop never approves, and merges nothing except same-major bumps. To see the next step for each pull request without acting, run
 `GH_REPO=mateusz-plociennik/homebrew-blackmagic bin/factory-pr --dry-run`.
 
 Secrets:
