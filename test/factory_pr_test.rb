@@ -264,21 +264,25 @@ def bump_scan(commit_logins: ["github-actions[bot]"], files: ["Casks/x.rb", "REA
   view = view.merge(headRefName: "bump-x-2.1", author: { login: "app/github-actions" },
                     commits: commit_logins.map { |login| { authors: [{ login: }] } },
                     files: files.map { |path| { path: } })
-  scan(prs: [pr], views: [view], ci_runs: { SHA => GREEN_CI }) do |dir|
+  waiting = { status: "completed", conclusion: "action_required", event: "pull_request", databaseId: 77,
+              createdAt: "2026-01-01T00:00:00Z", url: "https://ci/77" }
+  scan(prs: [pr], views: [view], ci_runs: { SHA => GREEN_CI + [waiting] }) do |dir|
     File.write("#{dir}/diff-1", "-  version \"2.0\"\n+  version \"2.1\"\n")
   end
 end
 
-check("a passing bump by github-actions: auto-merge pinned to the head, marker left, no ping") do
+check("a passing bump by github-actions: its waiting CI approved, auto-merge pinned to the head, no ping") do
   ok, calls, comments = bump_scan(commit_logins: ["github-actions[bot]", "owner"])
-  ok && calls.any? { |c| c.include?("pr merge 1 --auto --merge --match-head-commit #{SHA}") } &&
+  ok && calls.any? { |c| c.include?("api -X POST repos/owner/repo/actions/runs/77/approve") } &&
+    calls.any? { |c| c.include?("pr merge 1 --auto --merge --match-head-commit #{SHA}") } &&
     comments.include?("(2.0 -> 2.1)") && comments.include?("verdict=auto -->") && comments.exclude?("@owner")
 end
 
 check("a bump with a Copilot commit or a non-cask file is handed to a human, not merged") do
   [bump_scan(commit_logins: ["github-actions[bot]", "Copilot"]),
    bump_scan(files: ["Casks/x.rb", "bin/factory-pr"])].all? do |ok, calls, comments|
-    ok && calls.none? { |c| c.include?("pr merge") } && comments.include?("verdict=pass -->")
+    ok && calls.none? { |c| c.include?("pr merge") || c.include?("/approve") } &&
+      comments.include?("verdict=pass -->")
   end
 end
 

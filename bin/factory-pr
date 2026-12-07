@@ -236,9 +236,16 @@ handoff() {
 
 # A same-major bump needs no human: enable auto-merge, which waits for the required checks. The handoff
 # marker stops the loop; a new push re-enters it as for any handoff.
+# A bot PR's own `pull_request` CI run waits for approval, and only that run's checks count for the PR:
+# the green dispatched run does not. Approving it is safe here, since `bump_only` limits the PR to one
+# cask and the README.
 automerge() {
-  local pr="$1" state="$2" sha
+  local pr="$1" state="$2" sha waiting id
   sha=$(jq -r .sha <<<"$state")
+  waiting=$(gh run list --workflow ci.yml --commit "$sha" --limit 50 --json databaseId,event,conclusion \
+              --jq '.[] | select(.event == "pull_request" and .conclusion == "action_required") | .databaseId') ||
+    return 1
+  for id in $waiting; do gh api -X POST "repos/$GH_REPO/actions/runs/$id/approve" >/dev/null || return 1; done
   [[ $(jq -r .draft <<<"$state") != true ]] || gh pr ready "$pr" >/dev/null || return 1
   gh pr merge "$pr" --auto --merge --match-head-commit "$sha" >/dev/null || return 1
   printf 'CI is green and the factory review passed on %s. Same-major bump (%s), so auto-merge is on.\n\n<!-- factory-handoff sha=%s verdict=auto -->\n' \

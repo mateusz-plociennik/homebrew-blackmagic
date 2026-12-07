@@ -137,8 +137,9 @@ label, and moves it one step on each scan until a human can merge it:
    the owner. When only human checks remain, it adds `ready-for-human` and ensures the pull request is
    draft before recording the handoff. Existing human handoffs at the same commit are also returned
    to draft if necessary. You merge. Exception: a `bump.yml` pull request whose version keeps its major
-   number gets auto-merge instead, so the tap does not fall behind (and fail the online audit) while
-   you are away. A major bump is handed to you like any other.
+   number, with only bot or owner commits and only its cask and the README changed, gets auto-merge
+   instead, so the tap does not fall behind (and fail the online audit) while you are away. The loop
+   first approves the PR's waiting `pull_request` CI run, because only that run's checks count. A major bump is handed to you like any other.
 6. After 3 rework rounds, or 6 hours without a Copilot push, it adds `agent:blocked` with the reason.
    Remove the label to resume with 3 new rounds.
    An unmatched activity start without a confirmed active run uses the same 6-hour deadline
