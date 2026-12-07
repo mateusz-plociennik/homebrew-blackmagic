@@ -62,12 +62,14 @@ check("a passing review hands off") do
 end
 check("a passing same-major bump merges itself") do
   decide(ci_runs: GREEN, reviews: [{ sha: SHA, verdict: "pass", at: 20 }],
-         bump: { from: "21.1.2", to: "21.2.1" }) == "merge -"
+         bump: { from: "21.1.2", to: "21.2.1", bump_only: true }) == "merge -"
 end
-check("a passing major bump, or one without a readable version, still hands off") do
+check("a major bump, an unreadable version, or foreign commits or files still hand off") do
   pass = [{ sha: SHA, verdict: "pass", at: 20 }]
-  decide(ci_runs: GREEN, reviews: pass, bump: { from: "21.2", to: "22.0" }) == "handoff pass" &&
-    decide(ci_runs: GREEN, reviews: pass, bump: { from: nil, to: "22.0" }) == "handoff pass"
+  [{ from: "21.2", to: "22.0", bump_only: true }, { from: nil, to: "22.0", bump_only: true },
+   { from: "21.2", to: "21.3", bump_only: false }].all? do |bump|
+    decide(ci_runs: GREEN, reviews: pass, bump:) == "handoff pass"
+  end
 end
 check("human-only checks hand off as human") do
   decide(ci_runs: GREEN, reviews: [{ sha: SHA, verdict: "human", at: 20 }]) == "handoff human"
@@ -255,16 +257,29 @@ check("passing review on a draft: marked ready with GITHUB_TOKEN, labelled, owne
     comments.include?("<!-- factory-handoff sha=#{SHA} verdict=pass -->")
 end
 
-check("a passing bump by github-actions: auto-merge pinned to the head, marker left, no ping") do
+def bump_scan(commit_logins: ["github-actions[bot]"], files: ["Casks/x.rb", "README.md"])
   pr = { number: 1, author: { login: "app/github-actions" }, headRefName: "bump-x-2.1",
          isCrossRepository: false, labels: [] }
   view = pr_view(1, reviews: [review("github-actions", verdict("pass"))])
-  view = view.merge(headRefName: "bump-x-2.1", author: { login: "app/github-actions" })
-  ok, calls, comments = scan(prs: [pr], views: [view], ci_runs: { SHA => GREEN_CI }) do |dir|
+  view = view.merge(headRefName: "bump-x-2.1", author: { login: "app/github-actions" },
+                    commits: commit_logins.map { |login| { authors: [{ login: }] } },
+                    files: files.map { |path| { path: } })
+  scan(prs: [pr], views: [view], ci_runs: { SHA => GREEN_CI }) do |dir|
     File.write("#{dir}/diff-1", "-  version \"2.0\"\n+  version \"2.1\"\n")
   end
+end
+
+check("a passing bump by github-actions: auto-merge pinned to the head, marker left, no ping") do
+  ok, calls, comments = bump_scan(commit_logins: ["github-actions[bot]", "owner"])
   ok && calls.any? { |c| c.include?("pr merge 1 --auto --merge --match-head-commit #{SHA}") } &&
     comments.include?("(2.0 -> 2.1)") && comments.include?("verdict=auto -->") && comments.exclude?("@owner")
+end
+
+check("a bump with a Copilot commit or a non-cask file is handed to a human, not merged") do
+  [bump_scan(commit_logins: ["github-actions[bot]", "Copilot"]),
+   bump_scan(files: ["Casks/x.rb", "bin/factory-pr"])].all? do |ok, calls, comments|
+    ok && calls.none? { |c| c.include?("pr merge") } && comments.include?("verdict=pass -->")
+  end
 end
 
 check("human-only checks: labelled but left in draft") do

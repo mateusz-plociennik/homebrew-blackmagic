@@ -73,7 +73,7 @@ elif $review == null then
    elif $review_attempts >= 2 then "block reviewer-failing"
    else "review -" end)
 elif $review.verdict == "pass" then
-  (if $s.bump.from != null and $s.bump.to != null
+  (if $s.bump.bump_only == true and $s.bump.from != null and $s.bump.to != null
       and ($s.bump.from | split(".")[0]) == ($s.bump.to | split(".")[0])
    then "merge -" else "handoff pass" end)
 elif $review.verdict == "human" then "handoff human"
@@ -114,7 +114,8 @@ github_tree() {
 # Called as `if ! state=$(pr_state …)`, where `set -e` does not apply: every step returns on failure
 # itself, so a failed API call skips the PR instead of deciding on partial state.
 pr_state() {
-  local pr="$1" view sha base events copilot_runs branch ci_runs review_runs head_tree base_tree bump='null'
+  local pr="$1" view sha base events copilot_runs branch ci_runs review_runs head_tree base_tree extra diff
+  local bump='null'
   view=$(gh pr view "$pr" --json number,author,isDraft,headRefName,headRefOid,baseRefName,mergeable,labels,comments,reviews) ||
     return 1
   sha=$(jq -r .headRefOid <<<"$view") || return 1
@@ -141,10 +142,17 @@ pr_state() {
   ci_runs=$(gh run list --workflow ci.yml --commit "$sha" --limit 50 --json status,conclusion,createdAt,url \
               --jq 'map({status, conclusion, url, at: (.createdAt | fromdateiso8601)})') || return 1
   # Only bump-casks' own PRs may merge themselves; the versions come from the cask's `version` line.
+  # Commits by anyone but the bot or the owner (a Copilot rework, say), or files beyond one cask and
+  # the README, send it to a human.
   if jq -e '(.headRefName | startswith("bump-")) and .author.login == "app/github-actions"' <<<"$view" >/dev/null; then
-    bump=$(gh pr diff "$pr" | jq -Rn '[inputs] as $l
+    extra=$(gh pr view "$pr" --json commits,files) || return 1
+    diff=$(gh pr diff "$pr") || return 1
+    bump=$(jq -Rn --argjson x "$extra" --arg owner "$owner" '[inputs] as $l
       | def v($sign): [$l[] | capture("^\\" + $sign + "  version \"(?<v>[^\"]+)\"$").v] | first;
-      {from: v("-"), to: v("+")}') || return 1
+      {from: v("-"), to: v("+"),
+       bump_only: (([$x.commits[].authors[].login] - ["github-actions[bot]", $owner]) == []
+                   and ([$x.files[].path | select(. != "README.md")]
+                        | length == 1 and (.[0] | test("^Casks/[^/]+\\.rb$"))))}' <<<"$diff") || return 1
   fi
   review_runs=$(jq --arg title "Review #$pr at $sha" \
                   'map(select(.displayTitle == $title) | {status, conclusion, at: (.createdAt | fromdateiso8601)})' \
