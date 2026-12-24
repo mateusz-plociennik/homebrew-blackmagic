@@ -2,8 +2,8 @@ cask "blackmagic-davinci-resolve" do
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_catalog"
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_download_strategy"
 
-  version "21.1"
-  sha256 "bb591ba0bbe1059f818852d55094c74316540659d8f717f0a7f01643baccb6eb"
+  version "21.2.1"
+  sha256 "9661e02bb5bd0f3de5e17ca64570547fc4588a9ce00438db9efaf14f4ddc56b8"
 
   # The free edition, which Blackmagic flag `requiresRegistration: true` — so unlike every other cask
   # in this tap so far, this one needs `~/.config/bmd-tap/config.json` filled in. `BmdConfig` explains
