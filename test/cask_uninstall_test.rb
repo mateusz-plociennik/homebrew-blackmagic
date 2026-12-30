@@ -73,6 +73,16 @@ check("Ultimatte 12 caveats require Rosetta") do
   ultimatte_12.caveats_object.invoked?(:requires_rosetta)
 end
 
+check("Web Presenter and Streaming share all their receipts, so each conflicts with the other") do
+  casks = %w[blackmagic-web-presenter blackmagic-streaming].map do |token|
+    Cask::CaskLoader.from_path(File.expand_path("../Casks/#{token}.rb", __dir__))
+  end
+  receipts = casks.map { |cask| cask.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives.fetch(:pkgutil) }
+  receipts.uniq.length == 1 &&
+    casks.each_cons(2).all? { |a, b| a.conflicts_with[:cask].include?(b.token) } &&
+    casks.reverse.each_cons(2).all? { |a, b| a.conflicts_with[:cask].include?(b.token) }
+end
+
 cintel = Cask::CaskLoader.from_path(File.expand_path("../Casks/blackmagic-cintel.rb", __dir__))
 cintel_uninstall = cintel.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives
 
