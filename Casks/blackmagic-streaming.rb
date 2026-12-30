@@ -18,6 +18,7 @@ cask "blackmagic-streaming" do
     strategy :json, &BmdCatalog::MAC_RELEASES
   end
 
+  conflicts_with cask: "blackmagic-web-presenter"
   depends_on macos: :sequoia
 
   pkg "Install Streaming #{version}.pkg"

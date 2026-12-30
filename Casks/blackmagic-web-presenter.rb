@@ -18,10 +18,19 @@ cask "blackmagic-web-presenter" do
     strategy :json, &BmdCatalog::MAC_RELEASES
   end
 
-  depends_on macos: :sonoma
+  conflicts_with cask: "blackmagic-streaming"
+  depends_on :macos
 
   pkg "Install Web Presenter #{version}.pkg"
 
-  # The vendor uninstaller removes the shared app and forgets the receipts Streaming uses too.
-  # Leave the package payload and receipts in place so uninstalling this cask cannot break Streaming.
+  # Streaming, the newer product, writes these same three receipts, so the two cannot coexist.
+  uninstall script:  {
+              executable: "Uninstall Web Presenter.app/Contents/Resources/uninstall.sh",
+              sudo:       true,
+            },
+            pkgutil: [
+              "^com\\.blackmagic-design\\.WebPresenter$",
+              "^com\\.blackmagic-design\\.WebPresenterAssets$",
+              "^com\\.blackmagic-design\\.WebPresenterUninstaller$",
+            ]
 end

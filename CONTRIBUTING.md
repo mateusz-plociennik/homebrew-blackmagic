@@ -103,10 +103,10 @@ before you change the download, resolve or config logic.
 | Workflow | Trigger | Function |
 |---|---|---|
 | `ci.yml` | Pull request | Runs the `bin/verify` checks. On macOS, installs and uninstalls each cask that the pull request changes. |
-| `bump.yml` | Monday and Thursday | Runs `brew bump` for each cask and opens a pull request for each new release. Starts `ci.yml` for these pull requests. A release that needs registration gets a `Manual bump:` issue instead. |
+| `bump.yml` | Monday and Thursday | Runs `brew bump` for each cask and opens a pull request for each new release. Starts `ci.yml` for these pull requests. A release that needs registration uses the `bmd-registration` secrets. If they are not set, it gets a `Manual bump:` issue instead. |
 | `audit-online.yml` | Monday | Runs `brew audit --cask --online`. This downloads each full artifact. |
-| `copilot-issue.yml` | Issue and pull request events | Assigns `ready-for-agent` issues to the Copilot coding agent. |
-| `factory-pr.yml` | Every 10 minutes, CI and review completions, pull request events | Moves each factory pull request one step through the loop below. |
+| `copilot-issue.yml` | Issue events | Assigns `ready-for-agent` issues to the Copilot coding agent. After you close a pull request without merging it, start this manually. |
+| `factory-pr.yml` | Every 10 minutes, CI and review completions | Moves each factory pull request one step through the loop below. |
 | `factory-review.yml` | Started by `factory-pr.yml` | The cold reviewer: Copilot CLI reviews one commit and posts a comment-only review. |
 
 A failing scheduled `bump.yml` or `audit-online.yml` run opens a `Scheduled run failing:` issue, comments
@@ -123,7 +123,8 @@ branch. The next bump run opens it again from `main`.
 `bin/factory-pr` takes each open pull request from Copilot, from `bump.yml`, or with the `agent:review`
 label, and moves it one step on each scan until a human can merge it:
 
-1. It waits while Copilot is working, CI is running, or a review is running.
+1. It waits while Copilot coding is active, CI is running, or the factory review is running.
+   Native Copilot review activity is separate from coding and does not hold this loop.
 2. When the head commit has no CI run, it starts `ci.yml`. The `pull_request` run of a Copilot or bot
    pull request waits for approval; a started run does not. A pull request that changes `.github/` gets
    `agent:blocked` instead, because a started run would execute the branch's workflow files with this
@@ -133,20 +134,48 @@ label, and moves it one step on each scan until a human can merge it:
 4. When CI passes, `factory-review.yml` reviews the commit. The reviewer can only read files: it has
    no shell, no network and no write token. It never approves.
 5. When the review passes, the loop marks the pull request ready, adds `ready-for-human`, and mentions
-   the owner. When only human checks remain, it adds `ready-for-human` and leaves the pull request in
-   draft. You merge.
+   the owner. When only human checks remain, it adds `ready-for-human` and ensures the pull request is
+   draft before recording the handoff. Existing human handoffs at the same commit are also returned
+   to draft if necessary. You merge. Exception: a `bump.yml` pull request whose version keeps its major
+   number, with only bot or owner commits and only its cask and the README changed, gets auto-merge
+   instead, so the tap does not fall behind (and fail the online audit) while you are away. The loop
+   first approves the PR's waiting `pull_request` CI run, because only that run's checks count. A major bump is handed to you like any other.
 6. After 3 rework rounds, or 6 hours without a Copilot push, it adds `agent:blocked` with the reason.
    Remove the label to resume with 3 new rounds.
+   An unmatched activity start without a confirmed active run uses the same 6-hour deadline
+   (or the earlier outstanding rework deadline), then blocks rather than dispatching overlapping work.
+   Inspect and resolve any coding session before removing `agent:blocked`; this acknowledges old
+   starts, while confirmed active runs and newer starts still hold the loop. API failures take no action.
 
-The loop never approves or merges. To see the next step for each pull request without acting, run
+The loop never approves, and merges nothing except same-major bumps. To see the next step for each pull request without acting, run
 `GH_REPO=mateusz-plociennik/homebrew-blackmagic bin/factory-pr --dry-run`.
 
 Secrets:
 
-- `COPILOT_ASSIGN_TOKEN`: a PAT of a Copilot-licensed user with write access. It assigns issues and
-  posts the `@copilot` comments. Copilot ignores comments from `GITHUB_TOKEN`.
+- `COPILOT_ASSIGN_TOKEN`: a PAT of a Copilot-licensed user with read and write access to Issues and
+  Pull requests. It assigns issues and posts the `@copilot` comments. Copilot ignores comments from
+  `GITHUB_TOKEN`. The loop takes pull requests out of draft with `GITHUB_TOKEN`, which needs
+  `contents: write` for that (cli/cli#8910).
 - `COPILOT_REVIEW_TOKEN`: a fine-grained PAT with only the **Copilot Requests** permission and no
   repository access. Only the review step can read it.
+
+### Registration details for scheduled runs
+
+`audit-online.yml` and `bump.yml` download releases that need Blackmagic registration, such as
+DaVinci Resolve. They read the owner's details from the `bmd-registration` environment. These
+details are never in the repository.
+
+1. In Settings → Environments, create `bmd-registration`. Set **Deployment branches** to `main` only.
+   Do not add required reviewers, because they block scheduled runs. Only workflows on `main` can
+   read the secrets, so pull request code cannot read them.
+2. Add one environment secret for each field. GitHub then masks each value in logs on its own:
+   `HOMEBREW_BMD_TAP_FIRSTNAME`, `HOMEBREW_BMD_TAP_LASTNAME`, `HOMEBREW_BMD_TAP_EMAIL`,
+   `HOMEBREW_BMD_TAP_PHONE`, `HOMEBREW_BMD_TAP_COMPANY`, `HOMEBREW_BMD_TAP_STREET`,
+   `HOMEBREW_BMD_TAP_CITY`, `HOMEBREW_BMD_TAP_STATE`, and optionally `HOMEBREW_BMD_TAP_COUNTRY`
+   (default `au`). The `HOMEBREW_` prefix is required, because `brew` drops every other variable.
+
+Each run that downloads such a release registers you with Blackmagic again. The environment cannot
+accept licence terms (`agreeToTerms`), so a release that needs terms still fails in CI.
 
 ## Issues and labels
 
