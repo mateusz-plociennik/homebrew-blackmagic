@@ -83,18 +83,41 @@ check("Web Presenter and Streaming share all their receipts, so each conflicts w
     casks.reverse.each_cons(2).all? { |a, b| a.conflicts_with[:cask].include?(b.token) }
 end
 
-cintel = Cask::CaskLoader.from_path(File.expand_path("../Casks/blackmagic-cintel.rb", __dir__))
-cintel_uninstall = cintel.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives
+cintel, desktop_video = %w[blackmagic-cintel blackmagic-desktop-video].map do |token|
+  Cask::CaskLoader.from_path(File.expand_path("../Casks/#{token}.rb", __dir__))
+end
+cintel_uninstall, desktop_video_uninstall = [cintel, desktop_video].map do |cask|
+  cask.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives
+end
 
-check("Cintel removes both orphaned helper jobs, plists and the privileged helper") do
-  cintel_uninstall.fetch(:launchctl) == [
-    "com.blackmagic-design.desktopvideo.helper",
-    "com.blackmagic-design.DesktopVideoDriverExtension.Helper",
-  ] && cintel_uninstall.fetch(:delete) == [
-    "/Library/LaunchDaemons/com.blackmagic-design.DesktopVideoDriverExtension.Helper.plist",
-    "/Library/LaunchDaemons/com.blackmagic-design.DesktopVideoHelper.plist",
-    "/Library/PrivilegedHelperTools/com.blackmagic-design.DesktopVideoDriverExtension.Helper",
-  ]
+check("Cintel and Desktop Video remove the jobs and files that the vendor scripts leave") do
+  [cintel_uninstall, desktop_video_uninstall].all? do |directives|
+    directives.fetch(:launchctl) == [
+      "com.blackmagic-design.desktopvideo.helper",
+      "com.blackmagic-design.DesktopVideoDriverExtension.Helper",
+      "com.blackmagic-design.DesktopVideoDriverExtensionPostInstall",
+      "com.blackmagic-design.DesktopVideoDriverExtensionRemove",
+    ] && directives.fetch(:delete) == [
+      "/Library/LaunchAgents/com.blackmagic-design.DesktopVideoDriverExtensionRemove.plist",
+      "/Library/LaunchAgents/com.blackmagic-design.DesktopVideoDriverPostInstall.plist",
+      "/Library/LaunchDaemons/com.blackmagic-design.DesktopVideoDriverExtension.Helper.plist",
+      "/Library/LaunchDaemons/com.blackmagic-design.DesktopVideoHelper.plist",
+      "/Library/PrivilegedHelperTools/com.blackmagic-design.DesktopVideoDriverExtension.Helper",
+    ]
+  end
+end
+
+check("Desktop Video deactivates its extensions before the vendor script removes their app") do
+  resources = "Uninstall Desktop Video.app/Contents/Resources"
+  desktop_video_uninstall.fetch(:early_script) ==
+    { executable: "#{resources}/uninstall_uid_root.sh", sudo: true } &&
+    desktop_video_uninstall.fetch(:script) == { executable: "#{resources}/uninstall.sh", sudo: true }
+end
+
+check("Cintel bundles every Desktop Video receipt, so each conflicts with the other") do
+  (desktop_video_uninstall.fetch(:pkgutil) - cintel_uninstall.fetch(:pkgutil)).empty? &&
+    cintel.conflicts_with[:cask].include?(desktop_video.token) &&
+    desktop_video.conflicts_with[:cask].include?(cintel.token)
 end
 
 hyperdeck = Cask::CaskLoader.from_path(File.expand_path("../Casks/blackmagic-hyperdeck.rb", __dir__))

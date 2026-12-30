@@ -103,10 +103,10 @@ jobs:
     env:
       # Resolve: registration-path casks need a real identity, and PR code never gets the owner's
       # `bmd-registration` secrets (#107). `audit-online.yml` and `bump.yml` cover its download.
-      # Cintel: its uninstall script deactivates a driver extension, which waits for user approval.
+      # Cintel, Desktop Video: uninstalling deactivates system extensions, which waits for a password.
       # A cask whose uninstall deliberately keeps receipts lists them in `test/retained-receipts/<cask>`
       # rather than being skipped here.
-      SKIP_CASKS: blackmagic-davinci-resolve blackmagic-cintel
+      SKIP_CASKS: blackmagic-davinci-resolve blackmagic-cintel blackmagic-desktop-video
     steps:
       - name: Set up Homebrew
         id: set-up-homebrew

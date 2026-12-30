@@ -18,6 +18,7 @@ cask "blackmagic-cintel" do
     strategy :json, &BmdCatalog::MAC_RELEASES
   end
 
+  conflicts_with cask: "blackmagic-desktop-video"
   depends_on :macos
 
   pkg "Install Cintel #{version}.pkg"
@@ -28,8 +29,9 @@ cask "blackmagic-cintel" do
   # Full vendor cleanup intentionally removes shared Desktop Video components too.
   # To keep those, disable installer choice5 and remove both script directives and
   # the DesktopVideo/MediaExpress/DiskSpeedTest receipt patterns together.
-  # Vendor cleanup leaves DesktopVideoHelper and a plist created by driver deactivation.
-  # Remove both helper jobs/files explicitly, including an orphaned privileged helper.
+  # Vendor cleanup leaves DesktopVideoHelper, a plist created by driver deactivation and the driver
+  # app's two login agents (PostInstall's label and file name differ). Remove these jobs/files
+  # explicitly, including an orphaned privileged helper.
   uninstall early_script: {
               executable: "Uninstall Cintel.app/Contents/Resources/uninstall_uid_root.sh",
               args:       ["", "#{staged_path}/Uninstall Cintel.app/Contents/Resources"],
@@ -38,6 +40,8 @@ cask "blackmagic-cintel" do
             launchctl:    [
               "com.blackmagic-design.desktopvideo.helper",
               "com.blackmagic-design.DesktopVideoDriverExtension.Helper",
+              "com.blackmagic-design.DesktopVideoDriverExtensionPostInstall",
+              "com.blackmagic-design.DesktopVideoDriverExtensionRemove",
             ],
             script:       {
               executable: "Uninstall Cintel.app/Contents/Resources/uninstall.sh",
@@ -55,6 +59,8 @@ cask "blackmagic-cintel" do
               "^com\\.blackmagic-design\\.MediaExpress$",
             ],
             delete:       [
+              "/Library/LaunchAgents/com.blackmagic-design.DesktopVideoDriverExtensionRemove.plist",
+              "/Library/LaunchAgents/com.blackmagic-design.DesktopVideoDriverPostInstall.plist",
               "/Library/LaunchDaemons/com.blackmagic-design.DesktopVideoDriverExtension.Helper.plist",
               "/Library/LaunchDaemons/com.blackmagic-design.DesktopVideoHelper.plist",
               "/Library/PrivilegedHelperTools/com.blackmagic-design.DesktopVideoDriverExtension.Helper",

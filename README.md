@@ -44,6 +44,10 @@ Some casks install a full vendor bundle:
 
 - `blackmagic-camera` also installs the Blackmagic RAW tools and plug-ins.
 - `blackmagic-cintel` also installs Desktop Video drivers, Media Express and Disk Speed Test.
+- `blackmagic-desktop-video` also installs Media Express and Disk Speed Test. It cannot coexist with
+  `blackmagic-cintel`, which has its own copy of the same packages. It needs macOS 26 Tahoe or later.
+  Allow its three system extensions in System Settings, then restart. To uninstall it, stay at the
+  Mac and enter your password when macOS asks, then restart.
 - `blackmagic-davinci-resolve` and `blackmagic-davinci-resolve-studio` also install control panel
   support, the Fairlight Audio Accelerator driver and the Blackmagic RAW Player.
 - `blackmagic-ultrascope` runs the vendor uninstaller to remove its app, drivers and support files,
