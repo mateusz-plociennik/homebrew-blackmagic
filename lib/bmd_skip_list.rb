@@ -19,5 +19,7 @@ module BmdSkipList
     "MultiView"          => "superseded rename — see Blackmagic MultiView",
     "Audio Monitor"      => "superseded rename — see Blackmagic Audio Monitor",
     "HDLink"             => "superseded rename — see HyperDeck",
+    "DeckLink"           => "Intel-only; macOS 15's installer rejects the 7.9.4 codec package",
+    "Multibridge"        => "Intel-only; macOS 15's installer rejects the 7.9.4 codec package",
   }.freeze
 end
