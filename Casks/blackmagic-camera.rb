@@ -2,8 +2,8 @@ cask "blackmagic-camera" do
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_catalog"
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_download_strategy"
 
-  version "10.3"
-  sha256 "c48ba4940074f82cd3ab3058224c44127c618b117d5d9ef3a7b2595850dcb4b3"
+  version "10.4"
+  sha256 "eeb74b7aa7fb1d35e39d8a43551eda123e39e6fe9a07b3fd9ec57082d1a7d46d"
 
   url "https://sw.blackmagicdesign.com/CinemaCamera/v#{version}/Blackmagic_Camera_Setup_Macintosh_#{version}.zip",
       using: BmdDownloadStrategy,

@@ -2,8 +2,8 @@ cask "blackmagic-video-assist" do
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_catalog"
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_download_strategy"
 
-  version "3.23"
-  sha256 "ebe5e88877f15dcdc214ad400bbb4094b10be8ca209bd8ed40a2db54fae6698e"
+  version "3.24"
+  sha256 "9636e2037664908f070d09043170b13733721102d272e4a1c5de9c90effc2a34"
 
   url "https://sw.blackmagicdesign.com/VideoAssist/v#{version}/Blackmagic_Video_Assist_Macintosh_#{version}.zip",
       using: BmdDownloadStrategy,

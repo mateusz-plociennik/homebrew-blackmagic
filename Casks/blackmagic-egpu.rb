@@ -22,25 +22,18 @@ cask "blackmagic-egpu" do
 
   pkg "Blackmagic eGPU Firmware Updater.pkg"
 
-  preflight_steps do
-    unless_path_exists ".config/bmd-tap/agree-to-egpu-license", base: :home do
-      run "/bin/sh", args: [
-        "-c",
-        'echo "Review the Blackmagic eGPU installer license. If you agree, create ' \
-        "~/.config/bmd-tap/agree-to-egpu-license as described in the tap README.\" >&2; exit 1",
-      ]
-    end
-  end
+  # The package's own receipt covers everything it installs: two firmware images and the plist
+  # describing them. The vendor ships no uninstaller.
+  uninstall pkgutil: "^com\\.blackmagic-design\\.Blackmagic_eGPU_Firmware$"
 
-  uninstall_postflight_steps do
-    if_path_exists "/var/db/receipts/com.blackmagic-design.Blackmagic_eGPU_Firmware.plist" do
-      run "/usr/sbin/pkgutil", args: ["--forget", "com.blackmagic-design.Blackmagic_eGPU_Firmware"], sudo: true
-    end
-  end
+  caveats do
+    reboot
+    <<~EOS
+      This installs firmware files for the Blackmagic eGPU and eGPU Pro. Uninstalling removes the
+      files; it does not roll back firmware already on the device.
 
-  # Remove the two firmware payloads, but keep the shared plist that describes both eGPU models.
-  uninstall delete: [
-    "/Library/ThunderboltAccessoryFirmwareUpdates/BlackmagicDesign/Blackmagic_eGPU_Pro_Thunderbolt.bin",
-    "/Library/ThunderboltAccessoryFirmwareUpdates/BlackmagicDesign/Blackmagic_eGPU_Thunderbolt.bin",
-  ]
+      The installer includes a Blackmagic Design licence agreement; read and accept it before
+      installing.
+    EOS
+  end
 end

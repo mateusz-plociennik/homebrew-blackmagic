@@ -2,8 +2,9 @@ name: Factory loop
 
 # Moves factory PRs between the Copilot implementer and the factory reviewer until they are ready for
 # a human; see `bin/factory-pr`. Every trigger rescans every open factory PR, so events are only
-# wake-ups. The schedule catches what no event reports: Copilot finishing a session, and runs
-# started with `GITHUB_TOKEN`, whose completion does not trigger `workflow_run`.
+# wake-ups. The schedule catches the rest: pull request changes (GitHub blocks `pull_request_target` on
+# public repositories), Copilot finishing a session, and runs started with `GITHUB_TOKEN`, whose
+# completion does not trigger `workflow_run`.
 
 on:
   schedule:
@@ -11,9 +12,6 @@ on:
   workflow_run:
     workflows: [CI, Factory review]
     types: [completed]
-  # Base-branch workflow and script, so a PR cannot change what moves it.
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   workflow_dispatch:
 
 concurrency:
@@ -28,7 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: write
-      contents: read
+      # Only for `gh pr ready`: markPullRequestReadyForReview needs Contents write (cli/cli#8910).
+      # The script never pushes.
+      contents: write
       issues: write
       pull-requests: write
     steps:
