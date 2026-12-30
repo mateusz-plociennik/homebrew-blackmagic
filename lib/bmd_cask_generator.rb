@@ -237,7 +237,7 @@ module BmdCaskGenerator
 
       version_string = release["name"][BmdCatalog.release_regex(product_name), 1]
       download_id = release.dig("urls", BmdCatalog::PLATFORM, 0, "downloadId")
-      unless download_id.present?
+      if download_id.blank?
         raise GeneratorError,
               <<~MESSAGE
                 Blackmagic's catalog lists "#{release["name"]}" but its Mac OS X build has no downloadId.
