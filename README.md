@@ -53,6 +53,8 @@ Some casks install a full vendor bundle:
   `/Applications/Blackmagic Ultimatte`; they cannot coexist. Uninstalling either removes the shared
   directory, so reinstall the release you still need. Ultimatte 12's setup app is Intel-only and
   needs Rosetta 2 on Apple Silicon.
+- `blackmagic-web-presenter` and `blackmagic-streaming` use the same three package receipts, so they
+  cannot coexist. Streaming is the newer product and also sets up Web Presenter.
 - `blackmagic-teranex` also installs the Teranex Mini component. It removes the bundled Teranex
   receipts by exact ID rather than deleting receipts by a shared prefix. It requires macOS 11 Big Sur
   or later; the installer supports both Apple silicon and Intel Macs.
