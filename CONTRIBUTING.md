@@ -105,8 +105,8 @@ before you change the download, resolve or config logic.
 | `ci.yml` | Pull request | Runs the `bin/verify` checks. On macOS, installs and uninstalls each cask that the pull request changes. |
 | `bump.yml` | Monday and Thursday | Runs `brew bump` for each cask and opens a pull request for each new release. Starts `ci.yml` for these pull requests. A release that needs registration uses the `bmd-registration` secrets. If they are not set, it gets a `Manual bump:` issue instead. |
 | `audit-online.yml` | Monday | Runs `brew audit --cask --online`. This downloads each full artifact. |
-| `copilot-issue.yml` | Issue and pull request events | Assigns `ready-for-agent` issues to the Copilot coding agent. |
-| `factory-pr.yml` | Every 10 minutes, CI and review completions, pull request events | Moves each factory pull request one step through the loop below. |
+| `copilot-issue.yml` | Issue events | Assigns `ready-for-agent` issues to the Copilot coding agent. After you close a pull request without merging it, start this manually. |
+| `factory-pr.yml` | Every 10 minutes, CI and review completions | Moves each factory pull request one step through the loop below. |
 | `factory-review.yml` | Started by `factory-pr.yml` | The cold reviewer: Copilot CLI reviews one commit and posts a comment-only review. |
 
 A failing scheduled `bump.yml` or `audit-online.yml` run opens a `Scheduled run failing:` issue, comments

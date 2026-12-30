@@ -176,7 +176,7 @@ check("the workflow wakes a shared queue on readiness and closure without cron")
   events = workflow.fetch("on") { workflow.fetch(true) }
   events.fetch("issues").fetch("types").include?("labeled") &&
     events.fetch("issues").fetch("types").include?("closed") &&
-    events.fetch("pull_request_target").fetch("types") == ["closed"] &&
+    !events.key?("pull_request_target") &&
     !events.key?("schedule") &&
     workflow.fetch("concurrency").fetch("group").exclude?("issue.number") &&
     !workflow.fetch("jobs").fetch("assign").fetch("steps").last.fetch("env").key?("LABELLED_ISSUE") &&

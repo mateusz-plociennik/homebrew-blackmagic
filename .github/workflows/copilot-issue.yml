@@ -5,9 +5,8 @@ name: Assign ready issues to Copilot
 on:
   issues:
     types: [opened, labeled, unlabeled, reopened, closed, unassigned]
-  # Use the trusted base workflow and script, including when a PR is closed without merging.
-  pull_request_target:
-    types: [closed]
+  # GitHub blocks `pull_request_target` on public repositories. A merge that closes its issue still
+  # wakes this through `issues`; after closing a PR without merging, start it by hand.
   workflow_dispatch:
 
 concurrency:
