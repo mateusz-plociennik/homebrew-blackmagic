@@ -143,7 +143,7 @@ casks = Dir[File.expand_path("../Casks/*.rb", __dir__)].map do |path|
 end
 
 check("pkgutil receipt cleanup uses explicit anchored package ids") do
-  exact_receipt = /\A\^com\\\.blackmagic-design\\\.[A-Za-z0-9-]+\$\z/
+  exact_receipt = /\A\^com\\\.blackmagic-design\\\.[A-Za-z0-9_-]+\$\z/
   bad_patterns = casks.flat_map do |file, cask|
     uninstall_artifact = cask.artifacts.grep(Cask::Artifact::Uninstall).first
     pkgutil = uninstall_artifact&.directives&.fetch(:pkgutil, nil)
