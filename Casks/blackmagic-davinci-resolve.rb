@@ -2,17 +2,18 @@ cask "blackmagic-davinci-resolve" do
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_catalog"
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_download_strategy"
 
-  version "21.1"
-  sha256 "bb591ba0bbe1059f818852d55094c74316540659d8f717f0a7f01643baccb6eb"
+  version "21.2.2"
+  sha256 "a0a5a615f5d361c0d42d484dd471857523ad88da4e0d073d332b79c0134b025e"
 
   # The free edition, which Blackmagic flag `requiresRegistration: true` — so unlike every other cask
   # in this tap so far, this one needs `~/.config/bmd-tap/config.json` filled in. `BmdConfig` explains
   # the file; the strategy reads the flag from the catalog rather than from anything stated here.
   #
-  # Resolve's artifact path carries a build suffix (`v21.1-1`) that no cask can derive from a version.
-  # Harmless: this URL is only ever a cache key, never fetched — but it does mean a bumped `version`
-  # alone can leave the suffix stale, so check the path when bumping. See BmdDownloadStrategy.
-  url "https://sw.blackmagicdesign.com/DaVinciResolve/v#{version}-1/DaVinci_Resolve_#{version}_Mac.zip",
+  # Resolve's artifact path sometimes carries a build suffix (21.1 had `v21.1-1`, 21.2.2 has none) that
+  # no cask can derive from a version. Harmless: this URL is only ever a cache key, never fetched — but
+  # it does mean a bumped `version` alone can leave the path stale, so check it when bumping. See
+  # BmdDownloadStrategy.
+  url "https://sw.blackmagicdesign.com/DaVinciResolve/v#{version}/DaVinci_Resolve_#{version}_Mac.zip",
       using: BmdDownloadStrategy,
       data:  { "product" => "DaVinci Resolve" }
   name "DaVinci Resolve"
@@ -26,7 +27,7 @@ cask "blackmagic-davinci-resolve" do
   end
 
   conflicts_with cask: "blackmagic-davinci-resolve-studio"
-  # `Install Resolve 21.1.pkg`'s own installer check: "This installer requires Mac OS 15.0 or later".
+  # `Install Resolve 21.2.2.pkg`'s own installer check: "This installer requires Mac OS 15.0 or later".
   depends_on macos: :sequoia
 
   pkg "Install Resolve #{version}.pkg"
@@ -35,7 +36,7 @@ cask "blackmagic-davinci-resolve" do
   # receipt (and its files) when the uninstaller removes those files, keep it when it keeps them.
   # `Uninstall Resolve.app` (on the DMG and in `/Applications/DaVinci Resolve`) is a GUI binary that
   # wraps a shell script, so it cannot run unattended; the `launchctl:`, `delete:` and `rmdir:` lines
-  # below transcribe that script (21.1) line for line, bar the OFX renderer, which only Studio
+  # below transcribe that script (21.2.2) line for line, bar the OFX renderer, which only Studio
   # installs. Re-check it when bumping.
   #
   # What the pkg writes, and where each piece goes:
