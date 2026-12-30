@@ -2,8 +2,8 @@ cask "blackmagic-converters" do
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_catalog"
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_download_strategy"
 
-  version "12.4.1"
-  sha256 "5811c097c32445afd257ac3cfacbd16b74e6e24ea906d52f5ef9ed146dffc828"
+  version "12.4.3"
+  sha256 "95d0f6dc35de341686e1c6cb90070f4b32f8935941ed24e6631def4dbb1920c1"
 
   url "https://sw.blackmagicdesign.com/Converters/v#{version}/Blackmagic_Converters_Macintosh_#{version}.zip",
       using: BmdDownloadStrategy,

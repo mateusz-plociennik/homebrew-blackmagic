@@ -2,8 +2,8 @@ cask "blackmagic-atem-switchers" do
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_catalog"
   require Tap.fetch("mateusz-plociennik/blackmagic").path/"lib/bmd_download_strategy"
 
-  version "11.0"
-  sha256 "609f7da81e4c84ba3abeaaca22ff9b847aeb4e19b1fc92f0973bc68b27584e40"
+  version "11.0.2"
+  sha256 "160af8a85c4dd494ae0c74a95848e2e76dd0a5d532d11f06d9845956696cb549"
 
   url "https://sw.blackmagicdesign.com/ATEM/v#{version}/Blackmagic_ATEM_Switchers_Macintosh_#{version}.zip",
       using: BmdDownloadStrategy,

@@ -21,16 +21,18 @@ require "json"
 # `XDG_CONFIG_HOME` is honoured where set, which is also how the tests point the loader at a
 # temporary directory.
 #
-# Every field is overridable by a `BMD_TAP_`-prefixed environment variable, so CI (and a one-off
-# install with different details) needs no file at all. The environment wins over the file: it is the
-# more specific, more deliberate of the two.
+# Every field is overridable by a `HOMEBREW_BMD_TAP_`-prefixed environment variable, so CI (and a
+# one-off install with different details) needs no file at all. The environment wins over the file:
+# it is the more specific, more deliberate of the two. The `HOMEBREW_` prefix is load-bearing: `brew`
+# starts Ruby with `env -i` and keeps only `HOMEBREW_*` and a few fixed names, so a bare `BMD_TAP_*`
+# variable never reaches this code (#107).
 module BmdConfig
   # Blackmagic's `country` is a URL path segment on their API, and releases are the same worldwide —
   # it selects which regional Blackmagic entity the registration goes to, not which artifact.
   DEFAULT_COUNTRY = "au"
 
   RELATIVE_PATH = "bmd-tap/config.json"
-  ENV_PREFIX = "BMD_TAP_"
+  ENV_PREFIX = "HOMEBREW_BMD_TAP_"
 
   COUNTRY_FIELD = "country"
   TERMS_FIELD = "agreeToTerms"
@@ -105,7 +107,11 @@ module BmdConfig
     # value the user has to invent.
     def skeleton
       body = FIELDS.map do |name|
-        value = (name == COUNTRY_FIELD) ? DEFAULT_COUNTRY : "…"
+        value = if name == COUNTRY_FIELD
+          DEFAULT_COUNTRY
+        else
+          "…"
+        end
         "  #{name.inspect}: #{value.inspect}"
       end
       "{\n#{body.join(",\n")}\n}"
@@ -125,9 +131,14 @@ module BmdConfig
     end
 
     def missing_message(missing)
+      verb = if missing.length == 1
+        "is"
+      else
+        "are"
+      end
       <<~MESSAGE
         This download requires registration with Blackmagic Design, and #{missing.length} of the
-        details they ask for #{(missing.length == 1) ? "is" : "are"} not configured: #{missing.join(", ")}.
+        details they ask for #{verb} not configured: #{missing.join(", ")}.
 
         Write #{path} with your own real details:
 

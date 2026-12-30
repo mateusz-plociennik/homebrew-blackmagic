@@ -80,7 +80,7 @@ this policy.
 
 Most Blackmagic downloads are anonymous. You can install them with no configuration. DaVinci Resolve
 Studio is an anonymous download, but you must have a licence to activate it.
-Blackmagic's catalog currently lists SmartView 5.0.4 as an anonymous download with no separate
+Blackmagic's catalog currently lists SmartView 5.0.5 as an anonymous download with no separate
 download-terms gate. Its installer includes a separate Blackmagic Design License Agreement; review
 its terms and satisfy any applicable licensing, fee, or activation requirements.
 
@@ -118,8 +118,8 @@ registration. For these downloads, write your registration details in
 
 - Use your real details. The tap sends your registration to Blackmagic. The tap does not supply
   default values.
-- You can set each field with an environment variable, for example `BMD_TAP_EMAIL`. An environment
-  variable overrides the file. An empty variable has no effect.
+- You can set each field with an environment variable, for example `HOMEBREW_BMD_TAP_EMAIL`. An
+  environment variable overrides the file. An empty variable has no effect.
 - If you set `$XDG_CONFIG_HOME`, the tap reads the file from `$XDG_CONFIG_HOME/bmd-tap/`.
 - The default `country` is `au`. Anonymous downloads use only this field.
 
