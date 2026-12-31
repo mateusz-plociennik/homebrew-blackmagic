@@ -47,6 +47,7 @@ All official Blackmagic Design licensing terms apply.
 | `blackmagic-control-for-arduino` | Control for Arduino | Updater and Arduino library for the Blackmagic 3G-SDI Shield |
 | `blackmagic-converters` | Blackmagic Converters | Utility for updating and managing Blackmagic converters |
 | `blackmagic-davinci-resolve` | DaVinci Resolve | Color grading, editing, visual effects and audio post production suite |
+| `blackmagic-davinci-resolve-project-server` | DaVinci Resolve Project Server | Host for shared project libraries |
 | `blackmagic-davinci-resolve-studio` | DaVinci Resolve Studio | Color grading, editing, visual effects and audio post production suite |
 | `blackmagic-desktop-video` | Desktop Video | Video capture and playback software for Blackmagic hardware |
 | `blackmagic-duplicator` | Blackmagic Duplicator | Utility for updating Blackmagic Duplicator 4K hardware |
@@ -73,6 +74,7 @@ These casks need your [registration details](#registration-details). All other c
 anonymously.
 
 - `blackmagic-davinci-resolve`
+- `blackmagic-davinci-resolve-project-server`
 - `blackmagic-fairlight-live`
 
 ## Uninstall
@@ -93,6 +95,8 @@ Some casks install a full vendor bundle:
   Mac and enter your password when macOS asks, then restart.
 - `blackmagic-davinci-resolve` and `blackmagic-davinci-resolve-studio` also install control panel
   support, the Fairlight Audio Accelerator driver and the Blackmagic RAW Player.
+- `blackmagic-davinci-resolve-project-server` also installs a PostgreSQL server. Uninstalling the cask
+  keeps that server and its databases, because they hold your project libraries.
 - `blackmagic-fairlight-live` also installs Fairlight Live audio panel support, and Apple's ASAF audio
   plug-ins when they are missing or older. Uninstalling it keeps the ASAF plug-ins, which DaVinci
   Resolve Studio also uses, and your projects, mixes and snapshots.
