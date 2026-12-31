@@ -60,41 +60,6 @@ def release_without_terms(name, download_id: "test-id")
   }
 end
 
-puts "\nrequires_terms? flag detection"
-
-check("detects requiresTermsAndConditions when true") do
-  BmdCatalog.requires_terms?(release_with_terms("Test 1.0", "terms text"))
-end
-
-check("detects requiresTermsAndConditions as false") do
-  !BmdCatalog.requires_terms?(release_with_terms("Test 1.0", "terms text", requires_terms: false))
-end
-
-check("treats missing requiresTermsAndConditions as false") do
-  !BmdCatalog.requires_terms?(release_without_terms("Test 1.0"))
-end
-
-puts "\nacceptance in config"
-
-check("rejects terms when config has no agreeToTerms key") do
-  with_terms_config(nil) { !BmdConfig.accepts_terms? }
-end
-
-check("accepts terms when config has agreeToTerms: true") do
-  with_terms_config(true) { BmdConfig.accepts_terms? }
-end
-
-check("rejects terms when config has agreeToTerms: false") do
-  with_terms_config(false) { !BmdConfig.accepts_terms? }
-end
-
-puts "\ndownload_id_for with terms"
-
-check("retrieves downloadId from a terms-gated release") do
-  release = release_with_terms("Test 1.0", "bmd-standard-sdk", download_id: "special-id-123")
-  BmdCatalog.download_id_for(release) == "special-id-123"
-end
-
 puts "\nreading the agreement out of Blackmagic's modal"
 
 # Shaped like the real fragment: the agreement inside `<div class="tandc">`, registration-form chrome

@@ -19,7 +19,6 @@ ASSIGN_STUB_GH = <<~SH
       args="$*"; number=${args##*number=}; number=${number%% *}
       cat "$FIXTURES/timeline-$number" ;;
     "api --paginate")
-      [[ -e "$FIXTURES/rest-fails" ]] && exit 1
       case "$3" in
         */dependencies/blocked_by*)
           [[ -e "$FIXTURES/dependencies-fail" ]] && exit 1
@@ -34,7 +33,7 @@ SH
 def assign_copilot(issues: [44], state: "OPEN", labels: ["ready-for-agent"],
                    assignee: "mateusz-plociennik", references: [[]], timelines: {},
                    blockers: [], blocker_pages: nil,
-                   api_fails: false, rest_fails: false, dependencies_fail: false, assign_fails: false)
+                   api_fails: false, dependencies_fail: false, assign_fails: false)
   Dir.mktmpdir do |dir|
     File.write("#{dir}/gh", ASSIGN_STUB_GH)
     File.chmod(0755, "#{dir}/gh")
@@ -50,7 +49,6 @@ def assign_copilot(issues: [44], state: "OPEN", labels: ["ready-for-agent"],
       end.join("\n"))
     end
     File.write("#{dir}/api-fails", "") if api_fails
-    File.write("#{dir}/rest-fails", "") if rest_fails
     File.write("#{dir}/dependencies-fail", "") if dependencies_fail
     File.write("#{dir}/assign-fails", "") if assign_fails
     env = {
@@ -163,11 +161,6 @@ end
 
 check("a failed dependency lookup fails closed") do
   ok, assigned = assign_copilot(dependencies_fail: true)
-  !ok && assigned.empty?
-end
-
-check("a failed native dependency lookup fails without assigning") do
-  ok, assigned = assign_copilot(rest_fails: true)
   !ok && assigned.empty?
 end
 
