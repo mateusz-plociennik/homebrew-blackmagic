@@ -52,6 +52,7 @@ All official Blackmagic Design licensing terms apply.
 | `blackmagic-duplicator` | Blackmagic Duplicator | Utility for updating Blackmagic Duplicator 4K hardware |
 | `blackmagic-egpu` | Blackmagic eGPU | Firmware updater files for Blackmagic eGPU and eGPU Pro |
 | `blackmagic-ethernet-switch` | Blackmagic Ethernet Switch | Setup and monitoring utility for Blackmagic Ethernet Switch hardware |
+| `blackmagic-fusion-studio` | Fusion Studio | Visual effects and motion graphics compositing software |
 | `blackmagic-hyperdeck` | HyperDeck | Utility for updating Blackmagic HyperDeck recorders |
 | `blackmagic-microphone` | Blackmagic Microphone | Setup utility and recorder for the Blackmagic Ambisonic Microphone |
 | `blackmagic-multiview` | Blackmagic MultiView | Utility for updating Blackmagic MultiView hardware |
@@ -87,6 +88,9 @@ Some casks install a full vendor bundle:
   Mac and enter your password when macOS asks, then restart.
 - `blackmagic-davinci-resolve` and `blackmagic-davinci-resolve-studio` also install control panel
   support, the Fairlight Audio Accelerator driver and the Blackmagic RAW Player.
+- `blackmagic-fusion-studio` does not install the Fusion Render Node that is in the same download.
+  Uninstalling keeps the licence folder that it shares with DaVinci Resolve, and the template bundle
+  that it shares with Render Node.
 - `blackmagic-ultrascope` runs the vendor uninstaller to remove its app, drivers and support files,
   and forgets only its `UltraScope`, `UltraScopeAssets` and `UltraScopeUninstaller` receipts. It
   removes the system login hook only when it still points to UltraScope's own script.
@@ -120,8 +124,8 @@ this policy.
 
 Most Blackmagic downloads are anonymous. You can install them with no configuration. An anonymous
 download does not grant a software licence. Some products also need a licence or their hardware: for
-example, DaVinci Resolve Studio needs a licence to activate it, and UltraScope needs UltraScope
-hardware.
+example, DaVinci Resolve Studio and Fusion Studio need a licence to activate them, and UltraScope
+needs UltraScope hardware.
 
 Some downloads, for example the free edition of DaVinci Resolve, are available only after
 registration. For these downloads, write your registration details in
