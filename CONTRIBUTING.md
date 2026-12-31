@@ -118,7 +118,7 @@ before you change the download, resolve or config logic.
 | Workflow | Trigger | Function |
 |---|---|---|
 | `ci.yml` | Pull request | Runs the `bin/verify` checks. On macOS, installs and uninstalls each cask that the pull request changes. If the pull request changes the `lib/` code that casks load, it also installs `blackmagic-raw-player`. |
-| `bump.yml` | Monday and Thursday | Runs `brew bump` for each cask and opens a pull request for each new release. Starts `ci.yml` for these pull requests. A release that needs registration uses the `bmd-registration` secrets. If they are not set, it gets a `Manual bump:` issue instead. Files an issue for new products with no cask. |
+| `bump.yml` | Monday and Thursday | Runs `brew bump` for each cask and opens a pull request for each new release. The factory loop starts `ci.yml` for them. A release that needs registration uses the `bmd-registration` secrets. If they are not set, it gets a `Manual bump:` issue instead. Files an issue for new products with no cask. |
 | `audit-online.yml` | Monday | Runs `brew audit --cask --online`. This downloads each full artifact. |
 | `copilot-issue.yml` | Issue events | Assigns `ready-for-agent` issues to the Copilot coding agent. After you close a pull request without merging it, start this manually. |
 | `factory-pr.yml` | Every 10 minutes, CI and review completions | Moves each factory pull request one step through the loop below. |
@@ -130,8 +130,9 @@ on it at each further failure, and closes it at the next success.
 To see the result of `bump.yml` without new pull requests, start it manually from the Actions tab
 and select **report-only**.
 
-If a bump pull request gets no CI run on each bump run, close the pull request and delete its
-branch. The next bump run opens it again from `main`.
+If the factory loop cannot start CI for a bump pull request, close the pull request and delete its
+branch. The next bump run opens it again from `main`. If the loop itself is not running, approve the
+pull request's waiting CI run by hand: only that run's checks count for merging.
 
 ## Factory loop
 

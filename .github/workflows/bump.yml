@@ -28,7 +28,6 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  actions: write
   contents: write
   issues: write
   pull-requests: write
@@ -46,8 +45,8 @@ jobs:
         uses: Homebrew/actions/setup-homebrew@main
         with:
           # The token pushes bump branches and opens PRs. `BUMP_TOKEN` is optional: without it, the
-          # `pull_request` run of a `GITHUB_TOKEN`-authored PR waits for manual approval, so the last
-          # step dispatches CI instead. A PAT here makes the `pull_request` run start by itself.
+          # `pull_request` run of a `GITHUB_TOKEN`-authored PR waits for manual approval, so the
+          # factory loop dispatches CI instead. A PAT here makes the `pull_request` run start by itself.
           token: ${{ secrets.BUMP_TOKEN || secrets.GITHUB_TOKEN }}
           brew-gh-api-token: ${{ secrets.BUMP_TOKEN || secrets.GITHUB_TOKEN }}
           cask: true
@@ -118,15 +117,15 @@ jobs:
         # the token above is what authorises that push.
         run: '"$(brew --repo "$TAP")/bin/bump-casks"'
 
-      - name: Verify and annotate bump PRs
-        # `!cancelled()` so a PR opened before another cask's bump failed still gets verified. PRs a
+      - name: Annotate bump PRs
+        # `!cancelled()` so a PR opened before another cask's bump failed still gets its comment. PRs a
         # cancelled run left behind are caught by the next run: the script checks every open bump PR.
         if: ${{ !cancelled() && inputs.report-only != true }}
         env:
           GH_TOKEN: ${{ secrets.BUMP_TOKEN || secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           TAP: ${{ steps.set-up-homebrew.outputs.tap-name }}
-        run: '"$(brew --repo "$TAP")/bin/dispatch-bump-ci"'
+        run: '"$(brew --repo "$TAP")/bin/annotate-bump-prs"'
 
       - name: Report products with no cask
         # Files one issue for catalog products with no cask, no skip reason and no open issue. After the
