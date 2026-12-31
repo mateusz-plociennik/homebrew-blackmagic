@@ -35,6 +35,7 @@ cask "blackmagic-camera" do
 
   # Vendor uninstall1.sh removes Cameras apps/support; uninstall4.sh also removes RAW SDK,
   # NLE plug-ins and camera datapacks, keeping RAW player apps only when Resolve uses them.
+  # It does not check for `blackmagic-video-assist`, which then loses its RAW files too.
   # Comment out script to revert to receipt-only cleanup, but shared RAW files will remain.
   uninstall script:  {
               executable: "Uninstall Cameras.app/Contents/Resources/uninstall.sh",

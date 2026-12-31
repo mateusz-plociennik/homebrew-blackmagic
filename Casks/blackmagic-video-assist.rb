@@ -36,6 +36,8 @@ cask "blackmagic-video-assist" do
 
   # Vendor uninstall1.sh removes the Video Assist app and support files; uninstall3.sh removes the
   # RAW SDK, NLE plug-ins and camera datapacks, keeping the RAW apps only when Resolve uses them.
+  # It does not check for `blackmagic-camera`, so with both installed it also deletes that cask's RAW
+  # files; the Camera script does the same in reverse.
   # For receipt-only cleanup, remove this script directive; the shared RAW files then remain.
   uninstall script:  {
               executable: "Uninstall Video Assist.app/Contents/Resources/uninstall.sh",
