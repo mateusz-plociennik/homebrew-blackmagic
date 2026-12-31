@@ -45,10 +45,14 @@ cask "blackmagic-davinci-resolve-project-server" do
   # Only the folder the pkg's postinstall creates for its log settings.
   zap trash: "~/Library/Preferences/Blackmagic Design/DaVinci Resolve Project Server"
 
-  caveats <<~EOS
-    This also installs a PostgreSQL server, unless /Library/PostgreSQL already has one it can use.
+  # The pkg does not declare arm64 support, so the macOS installer refuses it without Rosetta 2.
+  caveats do
+    requires_rosetta
+    <<~EOS
+      This also installs a PostgreSQL server, unless /Library/PostgreSQL already has one it can use.
 
-    Uninstalling keeps PostgreSQL and its databases, because they hold your project libraries. Back
-    up your project libraries before you remove PostgreSQL yourself.
-  EOS
+      Uninstalling keeps PostgreSQL and its databases, because they hold your project libraries. Back
+      up your project libraries before you remove PostgreSQL yourself.
+    EOS
+  end
 end

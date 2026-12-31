@@ -98,10 +98,12 @@ Some casks install a full vendor bundle:
 - `blackmagic-davinci-resolve` and `blackmagic-davinci-resolve-studio` also install control panel
   support, the Fairlight Audio Accelerator driver and the Blackmagic RAW Player.
 - `blackmagic-davinci-resolve-project-server` also installs a PostgreSQL server. Uninstalling the cask
-  keeps that server and its databases, because they hold your project libraries.
+  keeps that server and its databases, because they hold your project libraries. Its installer needs
+  Rosetta 2 on Apple Silicon.
 - `blackmagic-fairlight-live` also installs Fairlight Live audio panel support, and Apple's ASAF audio
   plug-ins when they are missing or older. Uninstalling it keeps the ASAF plug-ins, which DaVinci
-  Resolve Studio also uses, and your projects, mixes and snapshots.
+  Resolve Studio also uses, and your projects, mixes and snapshots. Its installer needs Rosetta 2 on
+  Apple Silicon.
 - `blackmagic-fusion-connect` is an Intel-only plug-in for Avid Media Composer. Its installer deletes
   all other Blackmagic Design plug-ins from Avid's AVX2 plug-in folder.
 - `blackmagic-fusion-studio` does not install the Fusion Render Node that is in the same download.

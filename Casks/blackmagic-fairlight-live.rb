@@ -52,4 +52,10 @@ cask "blackmagic-fairlight-live" do
     "~/Library/Preferences/Blackmagic Design/Fairlight Live",
     "~/Library/Preferences/com.blackmagic-design.BlackmagicFairlightLive.plist",
   ]
+
+  # The app is universal, but this pkg and the ASAF pkg inside it do not declare arm64 support, so the
+  # macOS installer refuses both without Rosetta 2.
+  caveats do
+    requires_rosetta
+  end
 end
