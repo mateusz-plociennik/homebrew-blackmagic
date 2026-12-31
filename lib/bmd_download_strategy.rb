@@ -95,15 +95,6 @@ class BmdDownloadStrategy < CurlDownloadStrategy
   # `BmdTerms`. If that fetch fails, `BmdTerms` raises and the install stops there: still a refusal,
   # which is the safe direction, and never a demand to agree to a document we could not show.
   def refuse_terms!(release, timeout: nil)
-    terms_text = BmdTerms.text(release["termsAndConditions"], timeout:)
-
-    message = "\"#{release["name"]}\" requires accepting Blackmagic Design's licence agreement.\n\n"
-    message << "#{terms_text}\n\n"
-    message << "(#{BmdTerms.url(release["termsAndConditions"])})\n\n"
-    message << "If you agree to it, record that in #{BmdConfig.path}:\n\n"
-    message << "{ \"agreeToTerms\": true }\n\n"
-    message << "Nothing has been downloaded."
-
-    raise CurlDownloadStrategyError.new(BmdResolver::SITE, message)
+    raise CurlDownloadStrategyError.new(BmdResolver::SITE, BmdTerms.refusal(release, timeout:))
   end
 end

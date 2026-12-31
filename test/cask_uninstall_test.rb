@@ -5,34 +5,83 @@ require "tmpdir"
 require "cask/cask_loader"
 require_relative "support"
 
-camera = Cask::CaskLoader.from_path(File.expand_path("../Casks/blackmagic-camera.rb", __dir__))
-uninstall = camera.artifacts.grep(Cask::Artifact::Uninstall).fetch(0)
-steps = camera.artifacts.grep(Cask::Artifact::UninstallPostflightSteps).fetch(0).steps
-
-check("Camera invokes the vendor wrapper with its resources as the second argument") do
-  script = uninstall.directives.fetch(:script)
-  script.fetch(:args) == ["", "#{camera.staged_path}/Uninstall Cameras.app/Contents/Resources"] &&
-    script.fetch(:executable) == "Uninstall Cameras.app/Contents/Resources/uninstall.sh" && script.fetch(:sudo)
+def load_cask(token)
+  Cask::CaskLoader.from_path(File.expand_path("../Casks/#{token}.rb", __dir__))
 end
 
-check("Camera receipt cleanup does not delete RAW payload the vendor might preserve") do
-  patterns = uninstall.directives.fetch(:pkgutil).map { |pattern| Regexp.new(pattern) }
-  raw_receipts = %w[BlackmagicRaw BlackmagicRawSDK BlackmagicRaw_resolve ManifestBlackmagicRawPlayer]
-  raw_receipts.none? do |receipt|
-    patterns.any? { |pattern| "com.blackmagic-design.#{receipt}".match?(pattern) }
+def uninstall_directives(cask)
+  cask.artifacts.grep(Cask::Artifact::Uninstall).first&.directives || {}
+end
+
+def pkgutil_patterns(cask)
+  Array(uninstall_directives(cask)[:pkgutil])
+end
+
+casks = Dir[File.expand_path("../Casks/*.rb", __dir__)].map { |path| load_cask(File.basename(path, ".rb")) }
+
+# Every cask. `pkgutil:` deletes the matched receipts' files, so these guard other products' payload.
+
+check("pkgutil receipt cleanup uses explicit anchored package ids") do
+  exact_receipt = /\A\^com\\\.blackmagic-design\\\.[A-Za-z0-9_-]+\$\z/
+  bad = casks.flat_map do |cask|
+    pkgutil_patterns(cask).grep_v(exact_receipt).map { |pattern| "#{cask.token}: #{pattern}" }
   end
+  bad.empty? || raise(bad.join(", "))
 end
 
-check("Camera forgets only the two bundled RAW receipts, guarded by their existence") do
-  steps.length == 2 && steps.zip(%w[BlackmagicRaw BlackmagicRawSDK]).all? do |step, receipt|
-    step.fetch("type") == "run" && step.fetch("args") == ["--forget", "com.blackmagic-design.#{receipt}"] &&
-      step.fetch("sudo") && !step.fetch("allow_failure", false) &&
-      step.fetch("guards").fetch(0).fetch("path") == "/var/db/receipts/com.blackmagic-design.#{receipt}.plist"
+check("no cask deletes the payload of the RAW receipts that Camera, Video Assist and Resolve share") do
+  shared = %w[BlackmagicRaw BlackmagicRawSDK BlackmagicRaw_resolve].map { |id| "^com\\.blackmagic-design\\.#{id}$" }
+  bad = casks.select { |cask| pkgutil_patterns(cask).intersect?(shared) }
+  bad.empty? || raise(bad.map(&:token).join(", "))
+end
+
+check("casks that remove the same receipt conflict with each other") do
+  bad = casks.permutation(2).reject do |a, b|
+    !pkgutil_patterns(a).intersect?(pkgutil_patterns(b)) ||
+      Array(a.conflicts_with&.fetch(:cask, nil)).include?(b.token)
   end
+  bad.empty? || raise(bad.map { |a, b| "#{a.token} must conflict with #{b.token}" }.join(", "))
 end
 
-ultimatte = Cask::CaskLoader.from_path(File.expand_path("../Casks/blackmagic-ultimatte.rb", __dir__))
-ultimatte_uninstall = ultimatte.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives
+# The casks themselves load `BmdCatalog`, from the tap.
+check("the product a cask downloads is the one its livecheck watches") do
+  bad = casks.reject do |cask|
+    cask.livecheck.regex == BmdCatalog.release_regex(cask.url.data.fetch("product"))
+  end
+  bad.empty? || raise(bad.map(&:token).join(", "))
+end
+
+check("the README lists every cask") do
+  readme = File.read(File.expand_path("../README.md", __dir__))
+  missing = casks.map(&:token).reject { |token| readme.include?("| `#{token}` |") }
+  missing.empty? || raise(missing.join(", "))
+end
+
+# Casks that run the vendor script and bundle the shared RAW packages.
+{ "blackmagic-camera" => "Uninstall Cameras.app", "blackmagic-video-assist" => "Uninstall Video Assist.app" }
+  .each do |token, app|
+    cask = load_cask(token)
+    steps = cask.artifacts.grep(Cask::Artifact::UninstallPostflightSteps).fetch(0).steps
+
+    check("#{token} invokes the vendor wrapper with its resources as the second argument") do
+      uninstall_directives(cask).fetch(:script) == {
+        executable: "#{app}/Contents/Resources/uninstall.sh",
+        args:       ["", "#{cask.staged_path}/#{app}/Contents/Resources"],
+        sudo:       true,
+      }
+    end
+
+    check("#{token} forgets only the two bundled RAW receipts, guarded by their existence") do
+      steps.length == 2 && steps.zip(%w[BlackmagicRaw BlackmagicRawSDK]).all? do |step, receipt|
+        step.fetch("type") == "run" && step.fetch("args") == ["--forget", "com.blackmagic-design.#{receipt}"] &&
+          step.fetch("sudo") && !step.fetch("allow_failure", false) &&
+          step.fetch("guards").fetch(0).fetch("path") == "/var/db/receipts/com.blackmagic-design.#{receipt}.plist"
+      end
+    end
+  end
+
+ultimatte = load_cask("blackmagic-ultimatte")
+ultimatte_uninstall = uninstall_directives(ultimatte)
 
 check("Ultimatte removes the SmartRemote plug-in and forgets only its four exact receipts") do
   ultimatte_uninstall.fetch(:script) == {
@@ -47,12 +96,8 @@ check("Ultimatte removes the SmartRemote plug-in and forgets only its four exact
     "/Library/Application Support/Blackmagic Design/Ultimatte/AdminUtility/PlugIns/SmartRemote"
 end
 
-check("Ultimatte conflicts with Ultimatte 12, which shares its receipts and app directory") do
-  ultimatte.conflicts_with.fetch(:cask).include?("blackmagic-ultimatte-12")
-end
-
-ultimatte_12 = Cask::CaskLoader.from_path(File.expand_path("../Casks/blackmagic-ultimatte-12.rb", __dir__))
-ultimatte_12_uninstall = ultimatte_12.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives
+ultimatte_12 = load_cask("blackmagic-ultimatte-12")
+ultimatte_12_uninstall = uninstall_directives(ultimatte_12)
 
 check("Ultimatte 12 invokes its vendor uninstaller and forgets only its exact shared receipts") do
   ultimatte_12_uninstall.fetch(:script) == {
@@ -65,30 +110,12 @@ check("Ultimatte 12 invokes its vendor uninstaller and forgets only its exact sh
   ]
 end
 
-check("Ultimatte 12 conflicts with the separate Ultimatte release") do
-  ultimatte_12.conflicts_with.fetch(:cask).include?("blackmagic-ultimatte")
-end
-
 check("Ultimatte 12 caveats require Rosetta") do
   ultimatte_12.caveats_object.invoked?(:requires_rosetta)
 end
 
-check("Web Presenter and Streaming share all their receipts, so each conflicts with the other") do
-  casks = %w[blackmagic-web-presenter blackmagic-streaming].map do |token|
-    Cask::CaskLoader.from_path(File.expand_path("../Casks/#{token}.rb", __dir__))
-  end
-  receipts = casks.map { |cask| cask.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives.fetch(:pkgutil) }
-  receipts.uniq.length == 1 &&
-    casks.each_cons(2).all? { |a, b| a.conflicts_with[:cask].include?(b.token) } &&
-    casks.reverse.each_cons(2).all? { |a, b| a.conflicts_with[:cask].include?(b.token) }
-end
-
-cintel, desktop_video = %w[blackmagic-cintel blackmagic-desktop-video].map do |token|
-  Cask::CaskLoader.from_path(File.expand_path("../Casks/#{token}.rb", __dir__))
-end
-cintel_uninstall, desktop_video_uninstall = [cintel, desktop_video].map do |cask|
-  cask.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives
-end
+cintel, desktop_video = %w[blackmagic-cintel blackmagic-desktop-video].map { |token| load_cask(token) }
+cintel_uninstall, desktop_video_uninstall = [cintel, desktop_video].map { |cask| uninstall_directives(cask) }
 
 check("Cintel and Desktop Video remove the jobs and files that the vendor scripts leave") do
   [cintel_uninstall, desktop_video_uninstall].all? do |directives|
@@ -114,14 +141,13 @@ check("Desktop Video deactivates its extensions before the vendor script removes
     desktop_video_uninstall.fetch(:script) == { executable: "#{resources}/uninstall.sh", sudo: true }
 end
 
-check("Cintel bundles every Desktop Video receipt, so each conflicts with the other") do
-  (desktop_video_uninstall.fetch(:pkgutil) - cintel_uninstall.fetch(:pkgutil)).empty? &&
-    cintel.conflicts_with[:cask].include?(desktop_video.token) &&
-    desktop_video.conflicts_with[:cask].include?(cintel.token)
+# CI cannot install either cask unattended, so nothing else would notice a missing receipt.
+check("Cintel removes every Desktop Video receipt it bundles") do
+  (pkgutil_patterns(desktop_video) - pkgutil_patterns(cintel)).empty?
 end
 
-hyperdeck = Cask::CaskLoader.from_path(File.expand_path("../Casks/blackmagic-hyperdeck.rb", __dir__))
-hyperdeck_uninstall = hyperdeck.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives
+hyperdeck = load_cask("blackmagic-hyperdeck")
+hyperdeck_uninstall = uninstall_directives(hyperdeck)
 
 check("HyperDeck forgets only its three exact package receipts") do
   hyperdeck_uninstall.fetch(:pkgutil) == [
@@ -144,10 +170,8 @@ check("HyperDeck removes only its app, support files, and copied Avid templates"
   ]
 end
 
-control_for_arduino = Cask::CaskLoader.from_path(
-  File.expand_path("../Casks/blackmagic-control-for-arduino.rb", __dir__),
-)
-control_for_arduino_uninstall = control_for_arduino.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives
+control_for_arduino = load_cask("blackmagic-control-for-arduino")
+control_for_arduino_uninstall = uninstall_directives(control_for_arduino)
 
 check("Control for Arduino runs its uninstaller and removes only its exact package receipts") do
   script = control_for_arduino_uninstall.fetch(:script)
@@ -161,37 +185,8 @@ check("Control for Arduino runs its uninstaller and removes only its exact packa
     ]
 end
 
-casks = Dir[File.expand_path("../Casks/*.rb", __dir__)].map do |path|
-  [File.basename(path), Cask::CaskLoader.from_path(path)]
-end
-
-check("pkgutil receipt cleanup uses explicit anchored package ids") do
-  exact_receipt = /\A\^com\\\.blackmagic-design\\\.[A-Za-z0-9_-]+\$\z/
-  bad_patterns = casks.flat_map do |file, cask|
-    uninstall_artifact = cask.artifacts.grep(Cask::Artifact::Uninstall).first
-    pkgutil = uninstall_artifact&.directives&.fetch(:pkgutil, nil)
-    next [] unless pkgutil
-
-    Array(pkgutil).grep_v(exact_receipt).map { |pattern| "#{file}: #{pattern}" }
-  end
-
-  bad_patterns.empty? || raise(bad_patterns.join(", "))
-end
-
-check("pkgutil receipt cleanup avoids wildcard or grouped regex stanzas") do
-  broad_patterns = casks.flat_map do |file, cask|
-    uninstall_artifact = cask.artifacts.grep(Cask::Artifact::Uninstall).first
-    pkgutil = uninstall_artifact&.directives&.fetch(:pkgutil, nil)
-    next [] unless pkgutil
-
-    Array(pkgutil).grep(/[*?|()]/).map { |pattern| "#{file}: #{pattern}" }
-  end
-
-  broad_patterns.empty? || raise(broad_patterns.join(", "))
-end
-
-ultrascope = casks.find { |file, _| file == "blackmagic-ultrascope.rb" }.last
-ultrascope_uninstall = ultrascope.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives
+ultrascope = load_cask("blackmagic-ultrascope")
+ultrascope_uninstall = uninstall_directives(ultrascope)
 ultrascope_postflight = ultrascope.artifacts.grep(Cask::Artifact::UninstallPostflightSteps).fetch(0).steps
 
 check("UltraScope runs its installed uninstaller and forgets only its exact receipts") do
@@ -258,12 +253,10 @@ check("UltraScope documents vendor cleanup and the receipt-only alternative") do
     source.include?("For receipt-only cleanup, remove this script directive")
 end
 
-teranex = casks.find { |file, _cask| file == "blackmagic-teranex.rb" }&.last
+teranex = load_cask("blackmagic-teranex")
 
 check("Teranex removes the full bundled payload and all four exact receipts") do
-  next false unless teranex
-
-  directives = teranex.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives
+  directives = uninstall_directives(teranex)
   delete_targets = directives.fetch(:delete)
   mini_payload_paths = [
     "/Library/Application Support/Blackmagic Design/Teranex/AdminUtility/PlugIns/TeranexMini/libTeranexMiniSetup.dylib",
@@ -287,12 +280,12 @@ check("Teranex removes the full bundled payload and all four exact receipts") do
 end
 
 check("Teranex requires the minimum macOS version stated in its release notes") do
-  requirement = teranex&.depends_on&.macos
+  requirement = teranex.depends_on.macos
   requirement && requirement.minimum_version.to_s == "11"
 end
 
-smartview = Cask::CaskLoader.from_path(File.expand_path("../Casks/blackmagic-smartview.rb", __dir__))
-smartview_uninstall = smartview.artifacts.grep(Cask::Artifact::Uninstall).fetch(0).directives
+smartview = load_cask("blackmagic-smartview")
+smartview_uninstall = uninstall_directives(smartview)
 
 check("SmartView removes only its exact receipts and product-owned directories") do
   smartview_uninstall.fetch(:pkgutil) == [

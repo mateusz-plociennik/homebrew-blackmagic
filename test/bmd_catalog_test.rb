@@ -125,7 +125,8 @@ check_raises("reports a macOS build with no downloadId", BmdCatalog::CatalogErro
 end
 
 check("returns the macOS downloadId") do
-  BmdCatalog.mac_download_id_from(CATALOG, "Blackmagic Camera", "10.2.2") == "id-for-Blackmagic Camera 10.2.2 Update"
+  found = BmdCatalog.find_mac_release(CATALOG, "Blackmagic Camera", "10.2.2")
+  BmdCatalog.download_id_for(found) == "id-for-Blackmagic Camera 10.2.2 Update"
 end
 
 puts "\nrequest-shape flags"
@@ -165,6 +166,11 @@ end
 
 check("ignores releases with no macOS build") do
   json = { "downloads" => [release("Blackmagic Camera 10.3", platform: "Windows")] }
+  BmdCatalog::MAC_RELEASES.call(json, CAMERA).compact.empty?
+end
+
+check("ignores a macOS build with no downloadId, which the lookup would refuse") do
+  json = { "downloads" => [release("Blackmagic Camera 10.3", download_id: nil)] }
   BmdCatalog::MAC_RELEASES.call(json, CAMERA).compact.empty?
 end
 

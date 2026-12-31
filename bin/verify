@@ -25,16 +25,4 @@ fi
 ln -s "$repo_root" "$tap_dir"
 
 brew test-bot --only-tap-syntax --tap="$tap"
-brew ruby test/bmd_catalog_test.rb
-brew ruby test/bmd_config_test.rb
-brew ruby test/bmd_resolver_test.rb
-brew ruby test/bmd_terms_test.rb
-brew ruby test/bmd_cask_generator_test.rb
-brew ruby test/cask_uninstall_test.rb
-brew ruby test/bmd_product_report_test.rb
-brew ruby test/compare_receipts_test.rb
-brew ruby test/dispatch_bump_ci_test.rb
-brew ruby test/assign_copilot_test.rb
-brew ruby test/factory_pr_test.rb
-brew ruby test/bump_casks_test.rb
-bash test/changed_casks_test.sh
+bin/test

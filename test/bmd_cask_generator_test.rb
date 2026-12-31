@@ -127,8 +127,7 @@ check("returns no minimum OS when the installer checks nothing") do
 end
 
 # `installKBytes` is what separates a receipt the installer actually writes from a `pkg-ref` that
-# only points at a component file. Taking both puts an identifier in the uninstall regex that
-# `pkgutil --pkgs=` will never match, and can widen the common prefix enough to catch a neighbour.
+# only points at a component file, and whose identifier `pkgutil --pkgs=` would never match.
 check("takes only the pkg-refs that carry a payload") do
   xml = <<~XML
     <pkg-ref id="com.blackmagic-design.EthernetSwitch"/>
@@ -169,35 +168,36 @@ check("skips a newer release without a macOS downloadId") do
     "Blackmagic Ethernet Switch 1.2"
 end
 
-puts "\npkgutil_regex_for"
+puts "\npkgutil_patterns_for"
 
-check("finds the common prefix across three receipts") do
-  BmdCaskGenerator.pkgutil_regex_for(
-    ["com.blackmagic-design.EthernetSwitch", "com.blackmagic-design.EthernetSwitchAssets",
-     "com.blackmagic-design.EthernetSwitchUninstaller"],
-  ) == "com.blackmagic-design.EthernetSwitch.*"
+check("matches each receipt exactly, and no neighbour sharing its prefix") do
+  ids = ["com.blackmagic-design.CloudStore", "com.blackmagic-design.CloudStoreAssets"]
+  patterns = BmdCaskGenerator.pkgutil_patterns_for(ids)
+  patterns == ["^com\\.blackmagic-design\\.CloudStore$", "^com\\.blackmagic-design\\.CloudStoreAssets$"] &&
+    patterns.none? { |pattern| "com.blackmagic-design.CloudStorePro".match?(pattern) }
 end
 
-check("returns a single identifier verbatim, with no wildcard") do
-  BmdCaskGenerator.pkgutil_regex_for(["com.blackmagic-design.Foo"]) == "com.blackmagic-design.Foo"
+puts "\nrender_cask"
+
+def rendered_uninstall(patterns)
+  cask = BmdCaskGenerator.render_cask(
+    token: "blackmagic-foo", version: "1.0", sha256: "0" * 64, product: "Foo",
+    url_template: "https://example.invalid/Foo_\#{version}.zip", name_list: ["Foo"], desc: "Foo tool",
+    homepage: "https://example.invalid", macos_symbol: nil, pkg_filename: "Foo \#{version}.pkg",
+    pkgutil_patterns: patterns
+  )
+  cask[/^  uninstall .*(?=^end$)/m]
 end
 
-check("uses exact alternatives when receipts share only a namespace") do
-  BmdCaskGenerator.pkgutil_regex_for(
-    ["com.blackmagic-design.CloudStore", "com.blackmagic-design.CloudStoreHelper"],
-  ) == "com.blackmagic-design.CloudStore.*"
-end
+check("renders one receipt as a string") { rendered_uninstall(["^a$"]) == "  uninstall pkgutil: \"^a$\"\n" }
 
-check("does not emit a namespace-wide uninstall regex") do
-  BmdCaskGenerator.pkgutil_regex_for(
-    ["com.blackmagic-design.CloudStore", "com.blackmagic-design.VideoAssist"],
-  ) == "(?:com\\.blackmagic\\-design\\.CloudStore|com\\.blackmagic\\-design\\.VideoAssist)"
-end
-
-check("uses exact alternatives for a short product prefix") do
-  BmdCaskGenerator.pkgutil_regex_for(
-    ["com.blackmagic-design.Switcher", "com.blackmagic-design.Server"],
-  ) == "(?:com\\.blackmagic\\-design\\.Switcher|com\\.blackmagic\\-design\\.Server)"
+check("renders several receipts as an array") do
+  rendered_uninstall(["^a\\.b$", "^c$"]) == <<-CASK
+  uninstall pkgutil: [
+    "^a\\\\.b$",
+    "^c$",
+  ]
+  CASK
 end
 
 puts "\nversioned_template"
