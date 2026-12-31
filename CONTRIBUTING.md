@@ -190,7 +190,9 @@ details are never in the repository.
    `HOMEBREW_BMD_TAP_CITY`, `HOMEBREW_BMD_TAP_STATE`, and optionally `HOMEBREW_BMD_TAP_COUNTRY`
    (default `au`). The `HOMEBREW_` prefix is required, because `brew` drops every other variable.
 
-Each run that downloads such a release registers you with Blackmagic again. The environment cannot
+Each run that downloads such a release registers you with Blackmagic again. So `audit-online.yml`
+downloads only DaVinci Resolve each week, and lists the other registration casks in its `SKIP_CASKS`.
+Add a new registration cask there and in `ci.yml`. The environment cannot
 accept licence terms (`agreeToTerms`), so a release that needs terms still fails in CI.
 
 ## Issues and labels

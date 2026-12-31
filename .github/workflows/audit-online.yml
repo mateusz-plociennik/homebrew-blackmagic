@@ -35,9 +35,11 @@ permissions:
   issues: write
 
 env:
-  # Casks never audited here. Empty: registration-path casks (Resolve) resolve with the owner's details
-  # from the `bmd-registration` environment, see the Audit step (#107).
-  SKIP_CASKS: ""
+  # Registration-path casks other than Resolve: each audit registers the owner with Blackmagic again, so
+  # these would do it every week. Resolve stays in to prove that path still works, with the owner's
+  # details from the `bmd-registration` environment, see the Audit step (#107). `bump.yml` downloads the
+  # skipped ones when a new version is out.
+  SKIP_CASKS: blackmagic-davinci-resolve-project-server blackmagic-fairlight-live blackmagic-fusion-connect
 
 jobs:
   audit:
