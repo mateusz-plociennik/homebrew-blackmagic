@@ -71,7 +71,7 @@ jobs:
       # Cintel, Desktop Video: uninstalling deactivates system extensions, which waits for a password.
       # A cask whose uninstall deliberately keeps receipts lists them in `test/retained-receipts/<cask>`
       # rather than being skipped here.
-      SKIP_CASKS: blackmagic-davinci-resolve blackmagic-davinci-resolve-project-server blackmagic-fairlight-live blackmagic-fusion-connect blackmagic-cintel blackmagic-desktop-video
+      SKIP_CASKS: blackmagic-davinci-resolve blackmagic-davinci-resolve-lite blackmagic-davinci-resolve-project-server blackmagic-fairlight-live blackmagic-fusion-connect blackmagic-cintel blackmagic-desktop-video
     steps:
       - name: Set up Homebrew
         id: set-up-homebrew

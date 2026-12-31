@@ -47,6 +47,7 @@ All official Blackmagic Design licensing terms apply.
 | `blackmagic-control-for-arduino` | Control for Arduino | Updater and Arduino library for the Blackmagic 3G-SDI Shield |
 | `blackmagic-converters` | Blackmagic Converters | Utility for updating and managing Blackmagic converters |
 | `blackmagic-davinci-resolve` | DaVinci Resolve | Color grading, editing, visual effects and audio post production suite |
+| `blackmagic-davinci-resolve-lite` | DaVinci Resolve Lite | Color grading and editing suite, superseded by the free edition of Resolve |
 | `blackmagic-davinci-resolve-project-server` | DaVinci Resolve Project Server | Host for shared project libraries |
 | `blackmagic-davinci-resolve-studio` | DaVinci Resolve Studio | Color grading, editing, visual effects and audio post production suite |
 | `blackmagic-desktop-video` | Desktop Video | Video capture and playback software for Blackmagic hardware |
@@ -75,6 +76,7 @@ These casks need your [registration details](#registration-details). All other c
 anonymously.
 
 - `blackmagic-davinci-resolve`
+- `blackmagic-davinci-resolve-lite`
 - `blackmagic-davinci-resolve-project-server`
 - `blackmagic-fairlight-live`
 - `blackmagic-fusion-connect`
@@ -97,6 +99,9 @@ Some casks install a full vendor bundle:
   Mac and enter your password when macOS asks, then restart.
 - `blackmagic-davinci-resolve` and `blackmagic-davinci-resolve-studio` also install control panel
   support, the Fairlight Audio Accelerator driver and the Blackmagic RAW Player.
+- `blackmagic-davinci-resolve-lite` is a 2015 release for Intel Macs and needs Rosetta 2 on Apple
+  Silicon. It cannot coexist with the other DaVinci Resolve casks. Uninstalling it keeps any
+  PostgreSQL server that its installer added.
 - `blackmagic-davinci-resolve-project-server` also installs a PostgreSQL server. Uninstalling the cask
   keeps that server and its databases, because they hold your project libraries. Its installer needs
   Rosetta 2 on Apple Silicon.

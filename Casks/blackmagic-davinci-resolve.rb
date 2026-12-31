@@ -26,7 +26,10 @@ cask "blackmagic-davinci-resolve" do
     strategy :json, &BmdCatalog::MAC_RELEASES
   end
 
-  conflicts_with cask: "blackmagic-davinci-resolve-studio"
+  conflicts_with cask: [
+    "blackmagic-davinci-resolve-lite",
+    "blackmagic-davinci-resolve-studio",
+  ]
   # `Install Resolve 21.2.2.pkg`'s own installer check: "This installer requires Mac OS 15.0 or later".
   depends_on macos: :sequoia
 
