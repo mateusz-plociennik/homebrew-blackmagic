@@ -31,4 +31,9 @@ cask "blackmagic-audio-monitor" do
               "^com\\.blackmagic-design\\.AudioMonitorAssets$",
               "^com\\.blackmagic-design\\.AudioMonitorUninstaller$",
             ]
+
+  zap trash: [
+    "~/Library/Caches/Audio Monitor Setup",
+    "~/Library/Preferences/com.blackmagic-design.Audio Monitor Setup.plist",
+  ]
 end

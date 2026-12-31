@@ -49,4 +49,9 @@ cask "blackmagic-camera" do
               "^com\\.blackmagic-design\\.MiniRecorder$",
               "^com\\.blackmagic-design\\.SMPTEFiber$",
             ]
+
+  zap trash: [
+    "~/Library/Caches/Blackmagic Camera Setup",
+    "~/Library/Preferences/com.blackmagic-design.Camera Setup.plist",
+  ]
 end

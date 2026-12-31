@@ -47,4 +47,9 @@ cask "blackmagic-video-assist" do
               "^com\\.blackmagic-design\\.VideoAssistAssets$",
               "^com\\.blackmagic-design\\.VideoAssistUninstaller$",
             ]
+
+  zap trash: [
+    "~/Library/Caches/Blackmagic Video Assist Setup",
+    "~/Library/Preferences/com.blackmagic-design.Video Assist Setup.plist",
+  ]
 end

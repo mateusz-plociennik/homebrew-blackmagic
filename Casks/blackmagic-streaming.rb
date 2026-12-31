@@ -32,4 +32,9 @@ cask "blackmagic-streaming" do
               "^com\\.blackmagic-design\\.WebPresenterAssets$",
               "^com\\.blackmagic-design\\.WebPresenterUninstaller$",
             ]
+
+  zap trash: [
+    "~/Library/Caches/Blackmagic Streaming Setup",
+    "~/Library/Preferences/com.blackmagic-design.Streaming Setup.plist",
+  ]
 end

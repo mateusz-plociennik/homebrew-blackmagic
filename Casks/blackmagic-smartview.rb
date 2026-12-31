@@ -34,6 +34,11 @@ cask "blackmagic-smartview" do
               "/Library/Application Support/Blackmagic Design/Blackmagic SmartView",
             ]
 
+  zap trash: [
+    "~/Library/Caches/SmartView Setup",
+    "~/Library/Preferences/com.blackmagic-design.SmartView Setup.plist",
+  ]
+
   caveats do
     "The current SmartView release downloads anonymously without a separate download-terms opt-in. " \
       "The installer includes a Blackmagic Design License Agreement; review its terms and satisfy " \

@@ -31,4 +31,6 @@ cask "blackmagic-multiview" do
               "^com\\.blackmagic-design\\.MultiViewAssets$",
               "^com\\.blackmagic-design\\.MultiViewUninstaller$",
             ]
+
+  zap trash: "~/Library/Preferences/com.blackmagic-design.MultiView Setup.plist"
 end
