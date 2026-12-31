@@ -12,11 +12,13 @@ require_relative "bmd_catalog"
 require_relative "bmd_skip_list"
 
 # Reports Blackmagic products that have neither a cask nor a recorded reason to stay uncasked. See
-# #11. Manual, not scheduled: files at most one issue per run, and never re-files while an open issue
-# already reports the same set. Reuses `BmdCatalog`'s catalog read (#10's second entry point on the
-# same script); `lib/bmd_catalog.rb` is unchanged by this.
+# #11. Run by `bump.yml` or by hand: files at most one issue per run, and only for products that no
+# open issue tracks yet. Closed issues do not count: a product that will never get a cask belongs in
+# the skip-list. Reuses `BmdCatalog`'s catalog read (#10's second entry point on the same script);
+# `lib/bmd_catalog.rb` is unchanged by this.
 module BmdProductReport
   ISSUE_TITLE = "New Blackmagic products with no cask"
+  COVERAGE_TITLE_PREFIX = "Cask coverage: "
 
   class ReportError < StandardError; end
 
@@ -78,6 +80,8 @@ module BmdProductReport
         #{rows.join("\n")}
 
         Bootstrap with `brew ruby bin/generate-cask "<Product Name>"` (#10) and install-verify (#12).
+        Before you close this issue, give each product a cask, a skip-list entry or its own open
+        `#{COVERAGE_TITLE_PREFIX}<Product Name>` issue. Otherwise the next run reports it again.
       BODY
     end
 
@@ -100,24 +104,26 @@ module BmdProductReport
     private
 
     def report(missing_products)
-      if (existing = find_open_issue(missing_products.keys))
-        puts <<~MESSAGE
-          #{missing_products.size} product(s) missing a cask, but ##{existing} already reports this set.
-          Not re-filing.
-        MESSAGE
+      untracked = missing_products.except(*tracked_products)
+      if untracked.empty?
+        puts "Nothing to report: open issues already track all #{missing_products.size} product(s) with no cask."
         return
       end
 
-      body = render_issue_body(missing_products)
+      body = render_issue_body(untracked)
       puts gh("issue", "create", "--title", ISSUE_TITLE, "--body-file", "-", stdin: body)
     end
 
     # `brew ruby` resets `PATH` to system directories, which hides a Homebrew-installed `gh`.
     def gh_path(paths = ORIGINAL_PATHS) = which("gh", paths)&.to_s || "gh"
 
+    # `brew` also drops `GH_TOKEN` and `GH_REPO`, so `bump.yml` passes them with a `HOMEBREW_` prefix.
+    # Without them, `gh` uses its own login and the checkout's remote.
+    def gh_env = %w[GH_TOKEN GH_REPO].to_h { |name| [name, ENV.fetch("HOMEBREW_#{name}", nil)] }.compact
+
     # Raises `ReportError` on a nonzero exit, so a failed lookup never reads as "no issues".
     def gh(*args, stdin: nil)
-      out, err, status = Open3.capture3(gh_path, *args, stdin_data: stdin.to_s)
+      out, err, status = Open3.capture3(gh_env, gh_path, *args, stdin_data: stdin.to_s)
       return out if status.success?
 
       command = args.first(2).join(" ")
@@ -138,19 +144,22 @@ module BmdProductReport
       raise ReportError, "gh #{command} returned invalid JSON: #{e.message}"
     end
 
-    def find_open_issue(missing_names)
-      expected = missing_names.sort
-      gh_json("issue", "list", "--state", "open", "--limit", "200", "--search", ISSUE_TITLE,
-              "--json", "number,title,body").find do |issue|
-        issue["title"] == ISSUE_TITLE && issue_products(issue["body"]) == expected
-      end&.fetch("number")
+    # Products with an open `Cask coverage: <Product>` issue, or listed in any open report. No
+    # `--search`: its index lags behind, and a missed issue means a duplicate.
+    def tracked_products
+      gh_json("issue", "list", "--state", "open", "--limit", "1000", "--json", "title,body").flat_map do |issue|
+        title = issue["title"]
+        next issue_products(issue["body"]) if title == ISSUE_TITLE
+
+        title.start_with?(COVERAGE_TITLE_PREFIX) ? [title.delete_prefix(COVERAGE_TITLE_PREFIX)] : []
+      end
     end
 
     def issue_products(body)
       body.to_s.lines.filter_map do |line|
         match = line.match(/\A\|\s+(.+?)\s+\|\s+\d+\s+\|/)
         match[1] if match
-      end.sort
+      end
     end
   end
 end

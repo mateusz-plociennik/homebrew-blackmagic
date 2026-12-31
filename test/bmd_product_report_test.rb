@@ -103,13 +103,14 @@ FakeStatus = Struct.new(:exitstatus) do
   def success? = exitstatus.zero?
 end
 
-# Replaces `Open3.capture3` with canned `gh` responses keyed by subcommand; returns every call made.
+# Replaces `Open3.capture3` with canned `gh` responses keyed by subcommand; yields every call made, as
+# [env, gh path, *arguments, stdin].
 def with_gh(responses)
   calls = []
   original = Open3.method(:capture3)
-  Open3.define_singleton_method(:capture3) do |*cmd, **_opts|
-    calls << cmd
-    out, code = responses.fetch(cmd[2])
+  Open3.define_singleton_method(:capture3) do |*cmd, stdin_data: nil|
+    calls << [*cmd, stdin_data]
+    out, code = responses.fetch(cmd[3])
     [out, "boom", FakeStatus.new(code)]
   end
   yield calls
@@ -117,7 +118,7 @@ ensure
   Open3.define_singleton_method(:capture3, original)
 end
 
-def creates(calls) = calls.count { |cmd| cmd[2] == "create" }
+def creates(calls) = calls.count { |cmd| cmd[3] == "create" }
 
 MISSING = BmdProductReport.missing([sample_release("Some New Thing 1.0")], Set.new).freeze
 
@@ -165,13 +166,52 @@ check("a successful empty list is valid and files one issue") do
   end
 end
 
-check("an open issue reporting the same set is not re-filed") do
-  existing = [{ "number" => 7, "title" => BmdProductReport::ISSUE_TITLE,
-                "body" => BmdProductReport.render_issue_body(MISSING) }].to_json
-  with_gh("list" => [existing, 0], "create" => ["", 0]) do |calls|
-    2.times { quietly { BmdProductReport.send(:report, MISSING) } }
-    creates(calls).zero?
+def missing_named(*names) = BmdProductReport.missing(names.map { |name| sample_release("#{name} 1.0") }, Set.new)
+
+# The products that a report of `names` files an issue for, given the open issues; empty when it files none.
+def filed(names, open_issues)
+  with_gh("list" => [open_issues.to_json, 0], "create" => ["", 0]) do |calls|
+    quietly { BmdProductReport.send(:report, missing_named(*names)) }
+    calls.select { |cmd| cmd[3] == "create" }.flat_map { |cmd| BmdProductReport.send(:issue_products, cmd.last) }
   end
+end
+
+def open_report(*names)
+  { "title" => BmdProductReport::ISSUE_TITLE, "body" => BmdProductReport.render_issue_body(missing_named(*names)) }
+end
+
+def coverage(name) = { "title" => "Cask coverage: #{name}", "body" => "" }
+
+check("an open issue reporting the same set is not re-filed") do
+  filed(%w[Aaa Bbb], [open_report("Aaa", "Bbb")]).empty?
+end
+
+check("when the set grows or shrinks, only products that no open report lists are filed") do
+  filed(%w[Aaa Bbb Ccc], [open_report("Aaa"), open_report("Bbb")]) == ["Ccc"] &&
+    filed(%w[Bbb], [open_report("Aaa", "Bbb")]).empty?
+end
+
+check("products with an open coverage issue are left out") do
+  filed(["Aaa", "Bbb Lite"], [coverage("Aaa")]) == ["Bbb Lite"] &&
+    filed(["Aaa", "Bbb Lite"], [coverage("Aaa"), coverage("Bbb Lite")]).empty?
+end
+
+check("only the exact title of a coverage or report issue counts") do
+  issues = [coverage("Bbb Lite"), { "title" => "Re: Cask coverage: Bbb", "body" => "" },
+            open_report("Bbb").merge("title" => "Other")]
+  filed(%w[Bbb], issues) == ["Bbb"]
+end
+
+check("gh gets the token and repository that bump.yml passes through brew's environment filter") do
+  names = %w[HOMEBREW_GH_TOKEN HOMEBREW_GH_REPO]
+  saved = names.to_h { |name| [name, ENV.fetch(name, nil)] }
+  ENV.update("HOMEBREW_GH_TOKEN" => "t", "HOMEBREW_GH_REPO" => "o/r")
+  with_gh("list" => ["[]", 0], "create" => ["", 0]) do |calls|
+    quietly { BmdProductReport.send(:report, MISSING) }
+    calls.size == 2 && calls.all? { |cmd| cmd.first == { "GH_TOKEN" => "t", "GH_REPO" => "o/r" } }
+  end
+ensure
+  ENV.update(saved)
 end
 
 report_failures!

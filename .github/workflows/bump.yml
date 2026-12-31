@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       report-only:
-        description: Report what would be bumped without opening pull requests
+        description: Report what would be bumped without opening pull requests or issues
         type: boolean
         default: false
 
@@ -127,6 +127,18 @@ jobs:
           REPO: ${{ github.repository }}
           TAP: ${{ steps.set-up-homebrew.outputs.tap-name }}
         run: '"$(brew --repo "$TAP")/bin/dispatch-bump-ci"'
+
+      - name: Report products with no cask
+        # Files one issue for catalog products with no cask, no skip reason and no open issue. After the
+        # bumps, so a failure here fails the run without stopping them; `!cancelled()`, so a failed bump
+        # does not stop this.
+        if: ${{ !cancelled() && inputs.report-only != true }}
+        env:
+          # `HOMEBREW_`, because `brew` drops `GH_TOKEN`; see `gh_env` in `lib/bmd_product_report.rb`.
+          HOMEBREW_GH_TOKEN: ${{ github.token }}
+          HOMEBREW_GH_REPO: ${{ github.repository }}
+          TAP: ${{ steps.set-up-homebrew.outputs.tap-name }}
+        run: brew ruby -- "$(brew --repo "$TAP")/bin/generate-cask" --report-missing
 
       - name: Report to the failure issue
         if: ${{ !cancelled() && github.event_name == 'schedule' }}

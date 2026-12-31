@@ -10,8 +10,8 @@
 #
 # `--` stops `brew ruby` from reading the flag as its own.
 #
-# Runs locally, not in CI — introspection means downloading 350 MB-several GB per product, and
-# you're downloading it locally to install-verify anyway.
+# Generating runs locally, not in CI — introspection means downloading 350 MB-several GB per product,
+# and you're downloading it locally to install-verify anyway. `bump.yml` runs the report.
 
 require_relative "../lib/bmd_cask_generator"
 
