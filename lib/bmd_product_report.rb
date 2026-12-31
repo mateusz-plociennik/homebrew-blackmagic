@@ -112,9 +112,12 @@ module BmdProductReport
       puts gh("issue", "create", "--title", ISSUE_TITLE, "--body-file", "-", stdin: body)
     end
 
+    # `brew ruby` resets `PATH` to system directories, which hides a Homebrew-installed `gh`.
+    def gh_path(paths = ORIGINAL_PATHS) = which("gh", paths)&.to_s || "gh"
+
     # Raises `ReportError` on a nonzero exit, so a failed lookup never reads as "no issues".
     def gh(*args, stdin: nil)
-      out, err, status = Open3.capture3("gh", *args, stdin_data: stdin.to_s)
+      out, err, status = Open3.capture3(gh_path, *args, stdin_data: stdin.to_s)
       return out if status.success?
 
       command = args.first(2).join(" ")

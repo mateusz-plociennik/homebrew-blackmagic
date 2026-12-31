@@ -8,6 +8,7 @@
 # Run with `brew ruby test/bmd_product_report_test.rb`.
 
 require "stringio"
+require "tmpdir"
 require_relative "../lib/bmd_product_report"
 require_relative "support"
 
@@ -126,6 +127,15 @@ def quietly
   yield
 ensure
   $stdout = out
+end
+
+check("finds gh on the caller's PATH, which `brew ruby` hides") do
+  Dir.mktmpdir do |dir|
+    gh = File.join(dir, "gh")
+    File.write(gh, "")
+    File.chmod(0755, gh)
+    BmdProductReport.send(:gh_path, [dir]) == gh
+  end
 end
 
 check_raises("failed issue list raises instead of reading as empty", BmdProductReport::ReportError, "boom") do

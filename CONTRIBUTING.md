@@ -90,11 +90,13 @@ any other leftover or removal of a pre-existing receipt, even if listed. Documen
 installer/uninstaller evidence in the cask; a list is not evidence that shared payload survives.
 Add a cask to `SKIP_CASKS` in `ci.yml` only when it cannot install or uninstall unattended.
 
-To list the Blackmagic products that have no cask and no skip reason, run:
+To file a GitHub issue that lists the Blackmagic products with no cask and no skip reason, run:
 
 ```sh
-brew ruby bin/generate-cask --report-missing
+brew ruby -- bin/generate-cask --report-missing
 ```
+
+It needs a logged-in `gh`. It files nothing if an open issue already lists the same products.
 
 Skip reasons are in [`lib/bmd_skip_list.rb`](lib/bmd_skip_list.rb).
 
