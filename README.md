@@ -52,6 +52,7 @@ All official Blackmagic Design licensing terms apply.
 | `blackmagic-duplicator` | Blackmagic Duplicator | Utility for updating Blackmagic Duplicator 4K hardware |
 | `blackmagic-egpu` | Blackmagic eGPU | Firmware updater files for Blackmagic eGPU and eGPU Pro |
 | `blackmagic-ethernet-switch` | Blackmagic Ethernet Switch | Setup and monitoring utility for Blackmagic Ethernet Switch hardware |
+| `blackmagic-fairlight-live` | Fairlight Live | Live audio mixing software |
 | `blackmagic-fusion-studio` | Fusion Studio | Visual effects and motion graphics compositing software |
 | `blackmagic-hyperdeck` | HyperDeck | Utility for updating Blackmagic HyperDeck recorders |
 | `blackmagic-microphone` | Blackmagic Microphone | Setup utility and recorder for the Blackmagic Ambisonic Microphone |
@@ -68,8 +69,11 @@ All official Blackmagic Design licensing terms apply.
 | `blackmagic-videohub` | Blackmagic Videohub | Control, setup and update utilities for Videohub routers and hardware panels |
 | `blackmagic-web-presenter` | Blackmagic Web Presenter | Setup utility for Blackmagic Web Presenter hardware |
 
-`blackmagic-davinci-resolve` needs your [registration details](#registration-details). All other
-casks download anonymously.
+These casks need your [registration details](#registration-details). All other casks download
+anonymously.
+
+- `blackmagic-davinci-resolve`
+- `blackmagic-fairlight-live`
 
 ## Uninstall
 
@@ -89,6 +93,9 @@ Some casks install a full vendor bundle:
   Mac and enter your password when macOS asks, then restart.
 - `blackmagic-davinci-resolve` and `blackmagic-davinci-resolve-studio` also install control panel
   support, the Fairlight Audio Accelerator driver and the Blackmagic RAW Player.
+- `blackmagic-fairlight-live` also installs Fairlight Live audio panel support, and Apple's ASAF audio
+  plug-ins when they are missing or older. Uninstalling it keeps the ASAF plug-ins, which DaVinci
+  Resolve Studio also uses, and your projects, mixes and snapshots.
 - `blackmagic-fusion-studio` does not install the Fusion Render Node that is in the same download.
   Uninstalling keeps the licence folder that it shares with DaVinci Resolve, and the template bundle
   that it shares with Render Node.
@@ -128,8 +135,8 @@ download does not grant a software licence. Some products also need a licence or
 example, DaVinci Resolve Studio and Fusion Studio need a licence to activate them, and UltraScope
 needs UltraScope hardware.
 
-Some downloads, for example the free edition of DaVinci Resolve, are available only after
-registration. For these downloads, write your registration details in
+Some downloads, for example the free edition of DaVinci Resolve and Fairlight Live, are available
+only after registration. For these downloads, write your registration details in
 `~/.config/bmd-tap/config.json`:
 
 ```json

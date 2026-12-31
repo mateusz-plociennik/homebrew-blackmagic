@@ -55,13 +55,12 @@ cask "blackmagic-davinci-resolve" do
   #   installs under its own receipt. The driver's postinstall moves `CrystalDriver.kext` into
   #   `/Library/Extensions`, outside any receipt, so it stays either way.
   #
-  # `/Applications/DaVinci Resolve` goes whole, as the vendor script does, even though Fairlight Live
-  # keeps `Fairlight Studio Utility.app` there and `FairlightDriver` keeps
-  # `Uninstall Fairlight Audio Accelerator.app` there. Reinstalling Resolve or Fairlight Live restores
-  # both, and `brew upgrade` reinstalls straight away.
+  # `/Applications/DaVinci Resolve` goes whole, as the vendor script does, even though `FairlightDriver`
+  # keeps `Uninstall Fairlight Audio Accelerator.app` there. Reinstalling Resolve restores it, and
+  # `brew upgrade` reinstalls straight away. Fairlight Live 1.1.1 writes nothing there.
   #
   # Two-way door: for receipt-only cleanup instead, drop `delete:` and `rmdir:` and the three panel
-  # receipts. That keeps co-installed Fairlight Live intact but leaves panels and empty folders behind.
+  # receipts. That leaves panels and empty folders behind.
   uninstall launchctl: "com.blackmagic-design.DaVinciResolveBMDPanelDaemon",
             pkgutil:   [
               "^com\\.blackmagic-design\\.DaVinciKeyboards$",
