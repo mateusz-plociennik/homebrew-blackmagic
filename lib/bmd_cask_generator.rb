@@ -105,26 +105,17 @@ module BmdCaskGenerator
       symbol if version != MACOS_SYMBOLS.keys.first
     end
 
-    # The regex a cask's `uninstall pkgutil:` stanza passes to `pkgutil --pkgs=`: the longest common
-    # prefix of every receipt identifier, plus `.*` — never a shell glob's bare `*`. A prefix ending
-    # at a namespace separator or with a suspiciously short product segment is too broad to use, so
-    # preserve the exact identifiers as an alternation instead.
-    def pkgutil_regex_for(identifiers)
+    # One anchored pattern per receipt for `uninstall pkgutil:`. Homebrew passes each to
+    # `pkgutil --pkgs=` as a regex, so anything looser than an exact id can also match, and delete the
+    # payload of, another Blackmagic product. `test/cask_uninstall_test.rb` holds every cask to this.
+    def pkgutil_patterns_for(identifiers)
       raise ArgumentError, "no pkg identifiers given" if identifiers.empty?
-      return identifiers.first if identifiers.size == 1
 
-      prefix = identifiers.min.chars.zip(identifiers.max.chars)
-                          .take_while { |a, b| a == b }
-                          .map(&:first)
-                          .join
-      raise GeneratorError, "pkg receipts share no common prefix: #{identifiers.join(", ")}" if prefix.empty?
-
-      product_prefix = prefix.split(".").last
-      escaped_identifiers = identifiers.map { |identifier| Regexp.escape(identifier) }.join("|")
-      return "(?:#{escaped_identifiers})" if
-        prefix.end_with?(".") || product_prefix.length < 4
-
-      "#{prefix}.*"
+      # `Regexp.escape` also escapes `-`, which needs none outside a character class.
+      identifiers.uniq.sort.map do |identifier|
+        escaped = Regexp.escape(identifier).gsub("\\-", "-")
+        "^#{escaped}$"
+      end
     end
 
     # Rewrites the one exact occurrence of `version` in `template` (a filename or URL) into the
@@ -145,7 +136,7 @@ module BmdCaskGenerator
     end
 
     def render_cask(token:, version:, sha256:, product:, url_template:, name_list:, desc:, homepage:,
-                    macos_symbol:, pkg_filename:, pkgutil_regex:)
+                    macos_symbol:, pkg_filename:, pkgutil_patterns:)
       name_line = if name_list.size == 1
         name_list.first.dump
       else
@@ -159,6 +150,11 @@ module BmdCaskGenerator
         ":macos"
       end
       pkg = pkg_filename.dump.gsub('\#{version}', version_interpolation)
+      pkgutil = if pkgutil_patterns.one?
+        pkgutil_patterns.first.dump
+      else
+        ["[", *pkgutil_patterns.map { |pattern| "    #{pattern.dump}," }, "  ]"].join("\n")
+      end
 
       <<~CASK
         cask #{token.dump} do
@@ -185,7 +181,7 @@ module BmdCaskGenerator
 
           pkg #{pkg}
 
-          uninstall pkgutil: #{pkgutil_regex.dump}
+          uninstall pkgutil: #{pkgutil}
         end
       CASK
     end
@@ -198,7 +194,7 @@ module BmdCaskGenerator
     # `GeneratorError` — naming what it found — on anything it cannot handle rather than emitting a
     # guessed cask.
     def generate(product_name, version: nil, timeout: nil, casks_dir: nil)
-      releases = BmdCatalog.send(:releases, timeout:)
+      releases = BmdCatalog.releases(timeout:)
       release = if version
         BmdCatalog.find_mac_release(releases, product_name, version)
       else
@@ -210,22 +206,7 @@ module BmdCaskGenerator
       # it. The refusal shows the agreement rather than naming it — `BmdTerms.text` raises if it
       # cannot read it, which stops the scaffold either way.
       terms = BmdCatalog.requires_terms?(release)
-      if terms && !BmdConfig.accepts_terms?
-        terms_text = BmdTerms.text(release["termsAndConditions"], timeout:)
-        raise GeneratorError, <<~MESSAGE
-          "#{release["name"]}" requires accepting Blackmagic Design's licence agreement.
-
-          #{terms_text}
-
-          (#{BmdTerms.url(release["termsAndConditions"])})
-
-          If you agree to it, record that in #{BmdConfig.path}:
-
-          { "agreeToTerms": true }
-
-          Nothing has been downloaded.
-        MESSAGE
-      end
+      raise GeneratorError, BmdTerms.refusal(release, timeout:) if terms && !BmdConfig.accepts_terms?
 
       token = OVERRIDES.dig(product_name, :token) || token_for(product_name)
       casks_dir ||= File.expand_path("../Casks", __dir__)
@@ -236,13 +217,7 @@ module BmdCaskGenerator
       end
 
       version_string = release["name"][BmdCatalog.release_regex(product_name), 1]
-      download_id = release.dig("urls", BmdCatalog::PLATFORM, 0, "downloadId")
-      if download_id.blank?
-        raise GeneratorError,
-              <<~MESSAGE
-                Blackmagic's catalog lists "#{release["name"]}" but its Mac OS X build has no downloadId.
-              MESSAGE
-      end
+      download_id = BmdCatalog.download_id_for(release)
       release_id = release.fetch("id")
 
       readme_html = fetch_readme(release_id, timeout:)
@@ -266,13 +241,13 @@ module BmdCaskGenerator
 
         url_template = versioned_template(unsigned_path(signed_url), version_string)
         pkg_filename = versioned_template(artifact.fetch(:pkg_filename), version_string)
-        pkgutil_regex = pkgutil_regex_for(artifact.fetch(:identifiers))
+        pkgutil_patterns = pkgutil_patterns_for(artifact.fetch(:identifiers))
         macos_symbol = macos_symbol_for(artifact[:min_os_version])
         name_list = name_stanzas(product_name, artifact.fetch(:app_names))
 
         cask = render_cask(
           token:, version: version_string, sha256:, product: product_name, url_template:,
-          name_list:, desc:, homepage:, macos_symbol:, pkg_filename:, pkgutil_regex:
+          name_list:, desc:, homepage:, macos_symbol:, pkg_filename:, pkgutil_patterns:
         )
         FileUtils.mkdir_p(casks_dir)
         File.write(path, cask)
@@ -362,9 +337,8 @@ module BmdCaskGenerator
       end
 
       mountpoint = File.join(work_dir, "mnt")
-      attach = system("hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", mountpoint, dmgs.first,
-                      exception: true)
-      raise GeneratorError, "hdiutil attach failed for #{dmgs.first}" unless attach
+      system("hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", mountpoint, dmgs.first,
+             exception: true)
 
       begin
         pkgs = Dir.glob(File.join(mountpoint, "*.pkg"))

@@ -34,4 +34,12 @@ stub_gh 'printf "%s\n" Casks/blackmagic-video-assist.rb test/retained-receipts/b
 out=$("${root}/bin/changed-casks") || fail "diff exited nonzero"
 [[ "${out}" == " blackmagic-camera blackmagic-video-assist" ]] || fail "expected retained-receipts lists to select their casks once, got '${out}'"
 
+stub_gh 'printf "%s\n" lib/bmd_resolver.rb Casks/blackmagic-camera.rb'
+out=$("${root}/bin/changed-casks") || fail "diff exited nonzero"
+[[ "${out}" == " blackmagic-camera blackmagic-raw-player" ]] || fail "expected an install-path lib change to add the canary, got '${out}'"
+
+stub_gh 'printf "%s\n" lib/bmd_cask_generator.rb lib/bmd_skip_list.rb'
+out=$("${root}/bin/changed-casks") || fail "diff exited nonzero"
+[[ -z "${out// /}" ]] || fail "lib files no cask loads selected '${out}'"
+
 echo "changed-casks: all checks passed"

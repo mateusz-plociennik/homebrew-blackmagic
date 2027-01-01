@@ -87,7 +87,7 @@ module BmdProductReport
 
     def run(casks_dir: nil, timeout: nil)
       casks_dir ||= File.expand_path("../Casks", __dir__)
-      releases = BmdCatalog.send(:releases, timeout:)
+      releases = BmdCatalog.releases(timeout:)
       missing_products = missing(releases, existing_products(casks_dir))
 
       if missing_products.empty?

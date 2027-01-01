@@ -4,6 +4,8 @@
 require "cgi"
 require "utils/curl"
 
+require_relative "bmd_config"
+
 # The licence agreements behind Blackmagic's `requiresTermsAndConditions` releases.
 #
 # The catalog does not carry the agreement, only a slug naming it: `"termsAndConditions" =>
@@ -28,11 +30,32 @@ module BmdTerms
       format(URL_TEMPLATE, slug:)
     end
 
-    # The agreement as plain text. Raises rather than returning a placeholder: the only caller refuses
-    # an install *because* it must show this, so text it could not read is not something to paper over
+    # The agreement as plain text. Raises rather than returning a placeholder: `refusal`
+    # exists *because* it must show this, so text it could not read is not something to paper over
     # with a URL the user would have to go and read in a browser instead.
     def text(slug, timeout: nil)
       extract(fetch(slug, timeout:), slug)
+    end
+
+    # What to tell someone who has not accepted a gated release's licence: the agreement itself and the
+    # exact config change that records acceptance. One text for every caller, so an install and a
+    # scaffold cannot describe consent differently. Raises, via `text`, if the agreement is unreadable.
+    def refusal(release, timeout: nil)
+      slug = release["termsAndConditions"]
+
+      <<~MESSAGE.chomp
+        "#{release["name"]}" requires accepting Blackmagic Design's licence agreement.
+
+        #{text(slug, timeout:)}
+
+        (#{url(slug)})
+
+        If you agree to it, record that in #{BmdConfig.path}:
+
+        { "agreeToTerms": true }
+
+        Nothing has been downloaded.
+      MESSAGE
     end
 
     # Tag-stripping rather than HTML parsing: Homebrew's Ruby ships no parser this tap can rely on,

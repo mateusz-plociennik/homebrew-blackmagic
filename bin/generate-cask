@@ -38,7 +38,8 @@ else
   begin
     path = BmdCaskGenerator.generate(product_name, version:)
     puts "Wrote #{path}"
-  rescue BmdCaskGenerator::GeneratorError, BmdCatalog::CatalogError, BmdConfig::ConfigError => e
+  rescue BmdCaskGenerator::GeneratorError, BmdCatalog::CatalogError, BmdConfig::ConfigError,
+         BmdTerms::TermsError => e
     warn "generate-cask: #{e.message}"
     exit 1
   end

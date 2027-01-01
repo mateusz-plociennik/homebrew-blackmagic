@@ -1,5 +1,6 @@
 #!/bin/bash
-# Prints the casks PR $PR adds or modifies in $GITHUB_REPOSITORY, space-separated.
+# Prints the casks ci.yml's install job must test for PR $PR in $GITHUB_REPOSITORY, space-separated:
+# those it adds or modifies, plus a canary when it changes the code every install runs.
 set -euo pipefail
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -8,10 +9,17 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 # A standalone assignment, so a failing `gh` fails the script instead of yielding an empty list.
 files=$(gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only)
 
+# A `lib/` file that casks load. Offline tests stub the network, so only a real install proves these.
+# RAW Player: anonymous, 21 MB, and an `app`, so it touches no receipts.
+canary=""
+if grep -qE '^lib/bmd_(catalog|config|download_strategy|resolver|terms)\.rb$' <<<"$files"; then
+  canary=Casks/blackmagic-raw-player.rb
+fi
+
 casks=""
 # Existence check drops casks the PR deletes or renames away.
 # A changed retained-receipts list re-installs its cask, so the list is proven when it changes.
-for cask in $(printf '%s\n' "$files" | sed -n -e 's|^Casks/\(.*\)\.rb$|\1|p' -e 's|^test/retained-receipts/||p' | sort -u); do
+for cask in $(printf '%s\n' "$files" "$canary" | sed -n -e 's|^Casks/\(.*\)\.rb$|\1|p' -e 's|^test/retained-receipts/||p' | sort -u); do
   if [ -f "$root/Casks/$cask.rb" ]; then casks="$casks $cask"; fi
 done
 echo "$casks"

@@ -67,11 +67,12 @@ module BmdCatalog
     /\A#{Regexp.escape(product)} (#{VERSION_PATTERN})#{OPTIONAL_SUFFIX}\z/
   end
 
-  # Versions of every catalog release that ships a macOS build and whose *entire* name matches the
-  # cask's regex. Pass a pattern from `release_regex`, never a prefix.
+  # Versions of every catalog release with a downloadable macOS build and whose *entire* name matches
+  # the cask's regex. The `downloadId` test is `find_mac_release`'s: without it, livecheck would report
+  # a version the lookup then refuses. Pass a pattern from `release_regex`, never a prefix.
   MAC_RELEASES = proc do |json, regex|
     json["downloads"]&.map do |release|
-      next if release.dig("urls", PLATFORM).blank?
+      next if release.dig("urls", PLATFORM, 0, "downloadId").blank?
 
       name = release["name"]
       next if name.blank?
@@ -91,33 +92,28 @@ module BmdCatalog
       BmdConfig.country
     end
 
-    # The `downloadId` for the macOS build of a product's release, looked up by product name and
-    # version.
-    #
-    # Two distinct id namespaces live in the catalog: `id` is the release GUID that appears in the
-    # web page path, one per release across all platforms, and `downloadId` is per
-    # *(release × platform)* and is the only one the resolve endpoint accepts — posting a release id
-    # returns `400 The download id '…' was not found`.
+    # The whole catalog entry for a product's release, looked up by product name and version, fetched
+    # fresh. What `BmdDownloadStrategy` reads:
+    # the entry carries both the download id and the `requiresRegistration` /
+    # `requiresTermsAndConditions` flags that decide which request body Blackmagic will accept, so
+    # taking the entry rather than just the id means no cask has to restate a flag that upstream owns
+    # and can change under it.
     #
     # Keyed on the version rather than on the full release name because a cask holds only the
     # version: `brew bump-cask-pr` rewrites `version`, `url` and `sha256` and nothing else, so a cask
     # that spelled out `"Blackmagic Camera 10.2 Update"` would still be spelling out `10.2` after a
     # bump to `10.2.2`, and `_fetch` would download the old artifact under the new version's name.
-    def mac_download_id(product, version, timeout: nil)
-      mac_download_id_from(releases(timeout:), product, version)
-    end
-
-    # The whole catalog entry for a product's release, fetched fresh. What `BmdDownloadStrategy` reads:
-    # the entry carries both the download id and the `requiresRegistration` /
-    # `requiresTermsAndConditions` flags that decide which request body Blackmagic will accept, so
-    # taking the entry rather than just the id means no cask has to restate a flag that upstream owns
-    # and can change under it.
     def mac_release(product, version, timeout: nil)
       find_mac_release(releases(timeout:), product, version)
     end
 
     # The macOS `downloadId` on an entry already in hand. Present on every entry `find_mac_release`
     # returns — it refuses the ones without.
+    #
+    # Two distinct id namespaces live in the catalog: `id` is the release GUID that appears in the
+    # web page path, one per release across all platforms, and `downloadId` is per
+    # *(release × platform)* and is the only one the resolve endpoint accepts — posting a release id
+    # returns `400 The download id '…' was not found`.
     def download_id_for(release)
       release.dig("urls", PLATFORM).first.fetch("downloadId")
     end
@@ -132,12 +128,6 @@ module BmdCatalog
     # unless the config file carries an explicit opt-in (#6) — never agreeing on the user's behalf.
     def requires_terms?(release)
       release["requiresTermsAndConditions"].present?
-    end
-
-    # `mac_download_id` against an already-fetched catalog. Split out so the matching rules can be
-    # tested without curling 1.5 MB from Blackmagic; see `test/bmd_catalog_test.rb`.
-    def mac_download_id_from(releases, product, version)
-      download_id_for(find_mac_release(releases, product, version))
     end
 
     # The one release of `product` at `version` that ships a macOS build.
@@ -177,8 +167,7 @@ module BmdCatalog
       MESSAGE
     end
 
-    private
-
+    # Every release in the catalog, for every platform. Curls 1.5 MB.
     def releases(timeout: nil)
       url = format(URL_TEMPLATE, country:)
       result = Utils::Curl.curl_output("--compressed", url, timeout:)

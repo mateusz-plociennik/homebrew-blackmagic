@@ -28,7 +28,8 @@ The script does the same checks as the `test-bot` job in `ci.yml`:
 
 1. It links this checkout as a temporary tap.
 2. It runs `brew test-bot --only-tap-syntax` on that tap.
-3. It runs all tests in `test/` with `brew ruby`.
+3. It runs `bin/test`, which runs each `test/*_test.rb` and `test/*_test.sh` file. A new test file
+   needs no registration.
 
 Use `brew ruby` for the tests, because they load Homebrew libraries. The script makes no network
 requests.
@@ -73,7 +74,7 @@ requests.
 
 ### Uninstall policy
 
-The generated `uninstall` stanza removes only the package receipts. If the product has a vendor
+The generated `uninstall` stanza removes only the package receipts and their files, by exact ID. If the product has a vendor
 uninstaller, change the stanza:
 
 - Remove the same items as the vendor uninstaller. If the vendor uninstaller is a script, run it
@@ -106,7 +107,7 @@ before you change the download, resolve or config logic.
 
 | Workflow | Trigger | Function |
 |---|---|---|
-| `ci.yml` | Pull request | Runs the `bin/verify` checks. On macOS, installs and uninstalls each cask that the pull request changes. |
+| `ci.yml` | Pull request | Runs the `bin/verify` checks. On macOS, installs and uninstalls each cask that the pull request changes. If the pull request changes the `lib/` code that casks load, it also installs `blackmagic-raw-player`. |
 | `bump.yml` | Monday and Thursday | Runs `brew bump` for each cask and opens a pull request for each new release. Starts `ci.yml` for these pull requests. A release that needs registration uses the `bmd-registration` secrets. If they are not set, it gets a `Manual bump:` issue instead. |
 | `audit-online.yml` | Monday | Runs `brew audit --cask --online`. This downloads each full artifact. |
 | `copilot-issue.yml` | Issue events | Assigns `ready-for-agent` issues to the Copilot coding agent. After you close a pull request without merging it, start this manually. |

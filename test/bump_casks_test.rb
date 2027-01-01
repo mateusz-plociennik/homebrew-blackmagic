@@ -100,6 +100,18 @@ check("an existing manual-bump issue, even closed, is not filed again") do
   ok && calls.none? { |c| c.include?("issue create") }
 end
 
+check("a registration failure with no readable version fails the run instead of being lost") do
+  ok, calls = bump(casks: %w[blackmagic-davinci-resolve blackmagic-z], failing: %w[blackmagic-davinci-resolve],
+                   outputs: { "blackmagic-davinci-resolve" => REGISTRATION_OUT.sub("Latest livecheck", "Newest") })
+  !ok && calls.none? { |c| c.include?("issue create") } && calls.any? { |c| c.end_with?("o/t/blackmagic-z") }
+end
+
+check("a note after the version stays out of the issue") do
+  _, calls = bump(casks: %w[blackmagic-davinci-resolve], failing: %w[blackmagic-davinci-resolve],
+                  outputs: { "blackmagic-davinci-resolve" => REGISTRATION_OUT.sub("21.1.1", "21.1.1 (throttled)") })
+  calls.any? { |c| c.include?("--title Manual bump: blackmagic-davinci-resolve 21.1.1 --body-file") }
+end
+
 check("report-only files no issues") do
   ok, calls = bump(casks: %w[blackmagic-davinci-resolve], failing: %w[blackmagic-davinci-resolve],
                    outputs: { "blackmagic-davinci-resolve" => REGISTRATION_OUT }, report_only: true)

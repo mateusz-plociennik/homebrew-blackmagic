@@ -34,6 +34,41 @@ All official Blackmagic Design licensing terms apply.
    brew install --cask mateusz-plociennik/blackmagic/blackmagic-ethernet-switch
    ```
 
+## Casks
+
+| Cask | Product | Description |
+|---|---|---|
+| `blackmagic-atem-switchers` | ATEM Switchers | Utility for setting up and updating ATEM Switchers |
+| `blackmagic-audio-monitor` | Blackmagic Audio Monitor | Utility for configuring and updating Blackmagic Audio Monitor hardware |
+| `blackmagic-camera` | Blackmagic Camera | Camera setup utility and RAW tools for Blackmagic cameras |
+| `blackmagic-camera-prodock` | Blackmagic Camera ProDock | Utility for updating and managing Blackmagic Camera ProDock |
+| `blackmagic-cintel` | Blackmagic Cintel | Software for operating Blackmagic Cintel film scanners |
+| `blackmagic-cloud-store` | Blackmagic Cloud Store | Utility for setting up Blackmagic Cloud Store network storage |
+| `blackmagic-control-for-arduino` | Control for Arduino | Updater and Arduino library for the Blackmagic 3G-SDI Shield |
+| `blackmagic-converters` | Blackmagic Converters | Utility for updating and managing Blackmagic converters |
+| `blackmagic-davinci-resolve` | DaVinci Resolve | Color grading, editing, visual effects and audio post production suite |
+| `blackmagic-davinci-resolve-studio` | DaVinci Resolve Studio | Color grading, editing, visual effects and audio post production suite |
+| `blackmagic-desktop-video` | Desktop Video | Video capture and playback software for Blackmagic hardware |
+| `blackmagic-duplicator` | Blackmagic Duplicator | Utility for updating Blackmagic Duplicator 4K hardware |
+| `blackmagic-egpu` | Blackmagic eGPU | Firmware updater files for Blackmagic eGPU and eGPU Pro |
+| `blackmagic-ethernet-switch` | Blackmagic Ethernet Switch | Setup and monitoring utility for Blackmagic Ethernet Switch hardware |
+| `blackmagic-hyperdeck` | HyperDeck | Utility for updating Blackmagic HyperDeck recorders |
+| `blackmagic-multiview` | Blackmagic MultiView | Utility for updating Blackmagic MultiView hardware |
+| `blackmagic-raw-player` | Blackmagic RAW Player | Player for Blackmagic RAW video files |
+| `blackmagic-raw-speed-test` | Blackmagic RAW Speed Test | CPU and GPU benchmark for Blackmagic RAW decoding |
+| `blackmagic-smartview` | SmartView | Utility for configuring and updating Blackmagic SmartView displays |
+| `blackmagic-streaming` | Blackmagic Streaming | Setup and update utility for streaming encoders, decoders and Web Presenter |
+| `blackmagic-teranex` | Teranex | Utility for updating Teranex and Teranex Mini hardware |
+| `blackmagic-ultimatte` | Ultimatte | Setup and control software for Blackmagic Ultimatte hardware |
+| `blackmagic-ultimatte-12` | Ultimatte 12 | Utility for configuring and updating Ultimatte 12 hardware |
+| `blackmagic-ultrascope` | UltraScope | Utility for monitoring and updating Blackmagic UltraScope hardware |
+| `blackmagic-video-assist` | Blackmagic Video Assist | Utility for updating Blackmagic Video Assist software |
+| `blackmagic-videohub` | Blackmagic Videohub | Control, setup and update utilities for Videohub routers and hardware panels |
+| `blackmagic-web-presenter` | Blackmagic Web Presenter | Setup utility for Blackmagic Web Presenter hardware |
+
+`blackmagic-davinci-resolve` needs your [registration details](#registration-details). All other
+casks download anonymously.
+
 ## Uninstall
 
 ```sh
@@ -42,7 +77,8 @@ brew uninstall --cask blackmagic-audio-monitor
 
 Some casks install a full vendor bundle:
 
-- `blackmagic-camera` also installs the Blackmagic RAW tools and plug-ins.
+- `blackmagic-camera` and `blackmagic-video-assist` also install the Blackmagic RAW tools and
+  plug-ins. Uninstalling either removes them, but keeps the RAW apps if DaVinci Resolve uses them.
 - `blackmagic-cintel` also installs Desktop Video drivers, Media Express and Disk Speed Test.
 - `blackmagic-desktop-video` also installs Media Express and Disk Speed Test. It cannot coexist with
   `blackmagic-cintel`, which has its own copy of the same packages. It needs macOS 26 Tahoe or later.
@@ -68,11 +104,6 @@ Some casks install a full vendor bundle:
   three exact package receipts. It does not run the vendor uninstaller, which forgets a broad,
   case-insensitive SmartView receipt prefix.
 
-Where a cask invokes a vendor uninstaller, it removes the same items as that script. Vendor
-uninstallers can remove shared components that other Blackmagic products use. If this occurs, install
-the affected products again. Items that the vendor uninstaller keeps, for example the Blackmagic RAW
-Player, stay installed and keep their package receipts. The cask files contain notes that tell you
-how to change this policy.
 - `blackmagic-hyperdeck` installs HyperDeck Utility and manuals. If Avid Media Composer is installed
   in its default location, the installer also copies three HyperDeck machine templates there. The
   cask removes those files and only HyperDeck's own receipts and support paths; it does not remove
@@ -86,25 +117,10 @@ this policy.
 
 ## Registration details
 
-Most Blackmagic downloads are anonymous. You can install them with no configuration. DaVinci Resolve
-Studio is an anonymous download, but you must have a licence to activate it.
-Blackmagic's catalog currently lists SmartView 5.0.5 as an anonymous download with no separate
-download-terms gate. Its installer includes a separate Blackmagic Design License Agreement; review
-its terms and satisfy any applicable licensing, fee, or activation requirements.
-
-The HyperDeck installer is currently an anonymous download with no catalog terms gate. This describes
-the download only; it does not waive any separate Blackmagic licence or activation requirements.
-
-Teranex currently has no registration or download-terms gate in the catalog. Anonymous access does not
-grant a software or hardware licence or bypass any activation requirement.
-
-Ultimatte 12 1.0 has no catalog registration or download-terms gate. Its installer includes a licence
-that you must review and accept if prompted; the release notes describe USB hardware setup and
-firmware updates, with no separate software activation step.
-
-UltraScope also downloads anonymously and has no catalog registration or terms gate, but it requires
-compatible Blackmagic UltraScope hardware. Anonymous download access does not grant a software licence
-or bypass any applicable activation requirement.
+Most Blackmagic downloads are anonymous. You can install them with no configuration. An anonymous
+download does not grant a software licence. Some products also need a licence or their hardware: for
+example, DaVinci Resolve Studio needs a licence to activate it, and UltraScope needs UltraScope
+hardware.
 
 Some downloads, for example the free edition of DaVinci Resolve, are available only after
 registration. For these downloads, write your registration details in

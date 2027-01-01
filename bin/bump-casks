@@ -28,9 +28,15 @@ while read -r cask <&3; do
   fi
 
   esc=$(printf '\033')
-  version=$(sed "s/$esc\[[0-9;]*m//g" "$log" | sed -n 's/^Latest livecheck version: *//p' | tail -1)
+  version=$(sed "s/$esc\[[0-9;]*m//g" "$log" | sed -n 's/^Latest livecheck version: *\([^ ]*\).*/\1/p' | tail -1)
+  # Without a version there is no issue to file, so fail rather than lose the release silently.
+  if [[ -z "$version" ]]; then
+    echo "::error::$cask needs registration, but brew bump printed no livecheck version."
+    failed="$failed $cask"
+    continue
+  fi
   echo "::warning::$cask $version needs registration to download; bump it locally."
-  [[ "${REPORT_ONLY:-false}" != true && -n "$version" ]] || continue
+  [[ "${REPORT_ONLY:-false}" != true ]] || continue
 
   title="Manual bump: $cask $version"
   # All states: a closed issue means a human already decided, so it is not filed again.
