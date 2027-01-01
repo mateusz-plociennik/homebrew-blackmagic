@@ -59,6 +59,7 @@ All official Blackmagic Design licensing terms apply.
 | `blackmagic-hyperdeck` | HyperDeck | Utility for updating Blackmagic HyperDeck recorders |
 | `blackmagic-microphone` | Blackmagic Microphone | Setup utility and recorder for the Blackmagic Ambisonic Microphone |
 | `blackmagic-multiview` | Blackmagic MultiView | Utility for updating Blackmagic MultiView hardware |
+| `blackmagic-raw` | Blackmagic RAW | Player, speed test, SDK and editing plug-ins for Blackmagic RAW video |
 | `blackmagic-raw-player` | Blackmagic RAW Player | Player for Blackmagic RAW video files |
 | `blackmagic-raw-speed-test` | Blackmagic RAW Speed Test | CPU and GPU benchmark for Blackmagic RAW decoding |
 | `blackmagic-smartview` | SmartView | Utility for configuring and updating Blackmagic SmartView displays |
@@ -78,6 +79,7 @@ anonymously.
 - `blackmagic-davinci-resolve-project-server`
 - `blackmagic-fairlight-live`
 - `blackmagic-fusion-connect`
+- `blackmagic-raw` (also needs you to [accept its licence agreement](#licence-agreements))
 
 ## Uninstall
 
@@ -88,8 +90,8 @@ brew uninstall --cask blackmagic-audio-monitor
 Some casks install a full vendor bundle:
 
 - `blackmagic-camera` and `blackmagic-video-assist` also install the Blackmagic RAW tools and
-  plug-ins. If you have both casks, those files stay until you uninstall the second one. The RAW apps
-  also stay while DaVinci Resolve uses them.
+  plug-ins, the same files as `blackmagic-raw`. They stay until you uninstall the last of these three
+  casks. The RAW apps also stay while DaVinci Resolve uses them.
 - `blackmagic-cintel` also installs Desktop Video drivers, Media Express and Disk Speed Test.
 - `blackmagic-desktop-video` also installs Media Express and Disk Speed Test. It cannot coexist with
   `blackmagic-cintel`, which has its own copy of the same packages. It needs macOS 26 Tahoe or later.
@@ -193,8 +195,9 @@ these steps:
 4. Run `brew install` again.
 
 The tap reads this key only from the config file. No environment variable sets it. The tap tells
-Blackmagic that you accept the licence, so you must accept it deliberately. At this time, no cask
-in this tap uses a download-time licence agreement.
+Blackmagic that you accept the licence, so you must accept it deliberately. It applies to every
+release that has an agreement, including later ones, so remove it after the install if you do not
+want that. At this time, only `blackmagic-raw` uses a download-time licence agreement.
 
 Some installers present their own licence agreements, which you must review and accept yourself.
 For example, Ultimatte's cask documents its bundled agreement in a caveat, and Control for

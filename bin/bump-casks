@@ -1,15 +1,16 @@
 #!/bin/bash
 # Run by bump.yml: `brew bump` one cask at a time. A cask whose new release needs Blackmagic
 # registration downloads with the owner's `HOMEBREW_BMD_TAP_*` secrets (#107). Without them (unset,
-# or a fork), it cannot be bumped here. Instead of failing the whole run on every schedule, each such
-# cask and version gets one `ready-for-human` issue with the command to run locally. Any other
-# failure still fails the run.
+# or a fork), it cannot be bumped here. Nor can a release with a licence agreement, which a person must
+# accept. Instead of failing the whole run on every schedule, each such cask and version gets one
+# `ready-for-human` issue with the command to run locally. Any other failure still fails the run.
 #
 # Needs TAP, REPO, and a `gh` that can write issues. REPORT_ONLY=true reports without PRs or issues.
 set -euo pipefail
 : "${TAP:?}" "${REPO:?}"
 
 registration='requires registration with Blackmagic Design'
+licence="requires accepting Blackmagic Design's licence agreement"
 args=(--cask)
 [[ "${REPORT_ONLY:-false}" == true ]] || args+=(--open-pr --no-fork)
 
@@ -22,7 +23,13 @@ while read -r cask <&3; do
   if brew bump "${args[@]}" "$TAP/$cask" 2>&1 | tee "$log"; then
     continue
   fi
-  if ! grep -q "$registration" "$log"; then
+  if grep -qF "$licence" "$log"; then
+    needs="acceptance of its licence agreement"
+    reason="the bump runner never accepts a licence. Read the agreement and set \`agreeToTerms\` yourself (see README.md)."
+  elif grep -qF "$registration" "$log"; then
+    needs="Blackmagic registration"
+    reason="the bump runner has no registration details: the \`bmd-registration\` environment secrets are not set (see CONTRIBUTING.md)."
+  else
     failed="$failed $cask"
     continue
   fi
@@ -31,11 +38,11 @@ while read -r cask <&3; do
   version=$(sed "s/$esc\[[0-9;]*m//g" "$log" | sed -n 's/^Latest livecheck version: *\([^ ]*\).*/\1/p' | tail -1)
   # Without a version there is no issue to file, so fail rather than lose the release silently.
   if [[ -z "$version" ]]; then
-    echo "::error::$cask needs registration, but brew bump printed no livecheck version."
+    echo "::error::$cask needs $needs, but brew bump printed no livecheck version."
     failed="$failed $cask"
     continue
   fi
-  echo "::warning::$cask $version needs registration to download; bump it locally."
+  echo "::warning::$cask $version needs $needs to download; bump it locally."
   [[ "${REPORT_ONLY:-false}" != true ]] || continue
 
   title="Manual bump: $cask $version"
@@ -44,7 +51,7 @@ while read -r cask <&3; do
                jq --arg t "$title" '[.[] | select(.title == $t)] | length')
   [[ "$existing" == 0 ]] || continue
   gh issue create --repo "$REPO" --label ready-for-human --title "$title" --body-file - <<EOF || failed="$failed $cask"
-\`$cask\` $version is out, but downloading it needs Blackmagic registration, and the bump runner has no registration details: the \`bmd-registration\` environment secrets are not set (see CONTRIBUTING.md).
+\`$cask\` $version is out, but downloading it needs $needs, and $reason
 
 Bump it on a Mac with your registration details configured:
 
