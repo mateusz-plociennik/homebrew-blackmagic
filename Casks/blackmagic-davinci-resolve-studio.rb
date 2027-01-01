@@ -18,7 +18,10 @@ cask "blackmagic-davinci-resolve-studio" do
     strategy :json, &BmdCatalog::MAC_RELEASES
   end
 
-  conflicts_with cask: "blackmagic-davinci-resolve"
+  conflicts_with cask: [
+    "blackmagic-davinci-resolve",
+    "blackmagic-davinci-resolve-lite",
+  ]
   depends_on macos: :sequoia
 
   pkg "Install Resolve #{version}.pkg"

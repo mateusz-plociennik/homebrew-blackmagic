@@ -40,7 +40,7 @@ env:
   # details from the `bmd-registration` environment, see the Audit step (#107). `bump.yml` downloads the
   # skipped ones when a new version is out, except those with a licence agreement (README lists them):
   # no workflow downloads those, so check them locally on each bump.
-  SKIP_CASKS: blackmagic-davinci-resolve-project-server blackmagic-fairlight-live blackmagic-fairlight-sound-library blackmagic-fusion-connect blackmagic-raw
+  SKIP_CASKS: blackmagic-davinci-resolve-lite blackmagic-davinci-resolve-project-server blackmagic-fairlight-live blackmagic-fairlight-sound-library blackmagic-fusion-connect blackmagic-raw
 
 jobs:
   audit:
