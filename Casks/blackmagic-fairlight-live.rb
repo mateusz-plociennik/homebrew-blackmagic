@@ -19,8 +19,8 @@ cask "blackmagic-fairlight-live" do
     strategy :json, &BmdCatalog::MAC_RELEASES
   end
 
-  # The pkg's own installer check asks for macOS 14.5, which Homebrew cannot express, so round up.
-  depends_on macos: :sequoia
+  # Homebrew cannot express macOS 14.5; the pkg's own installer check refuses anything older.
+  depends_on macos: :sonoma
 
   pkg "Install Fairlight Live #{version}.pkg"
 
