@@ -51,4 +51,9 @@ cask "blackmagic-ethernet-switch" do
     "^com\\.blackmagic-design\\.EthernetSwitchAssets$",
     "^com\\.blackmagic-design\\.EthernetSwitchUninstaller$",
   ]
+
+  zap trash: [
+    "~/Library/Caches/Ethernet Switch Setup",
+    "~/Library/Preferences/com.blackmagic-design.Ethernet Switch Setup.plist",
+  ]
 end

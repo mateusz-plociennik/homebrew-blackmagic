@@ -130,6 +130,19 @@ check("HyperDeck and Ultimatte delete the files that their receipts and vendor s
     deleted_paths(load_cask("blackmagic-ultimatte")).include?(smart_remote)
 end
 
+check("zap paths are exact and belong to one product") do
+  zap_paths = lambda do |cask|
+    cask.artifacts.grep(Cask::Artifact::Zap).flat_map { |zap| Array(zap.directives[:trash]) }
+  end
+  wildcards = casks.select { |cask| zap_paths.call(cask).any?(/[*?\[{]/) }.map(&:token)
+  shared = casks.combination(2).select do |a, b|
+    zap_paths.call(a).any? { |path| zap_paths.call(b).any? { |other| overlap?(path, other) } } &&
+      Array(a.conflicts_with&.fetch(:cask, nil)).exclude?(b.token)
+  end
+  bad = wildcards + shared.map { |a, b| "#{a.token} and #{b.token}" }
+  bad.empty? || raise(bad.join(", "))
+end
+
 # The casks themselves load `BmdCatalog`, from the tap.
 check("the product a cask downloads is the one its livecheck watches") do
   bad = casks.reject do |cask|

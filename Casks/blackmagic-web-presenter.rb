@@ -33,4 +33,9 @@ cask "blackmagic-web-presenter" do
               "^com\\.blackmagic-design\\.WebPresenterAssets$",
               "^com\\.blackmagic-design\\.WebPresenterUninstaller$",
             ]
+
+  zap trash: [
+    "~/Library/Caches/Blackmagic Web Presenter Setup",
+    "~/Library/Preferences/com.blackmagic-design.Web Presenter Setup.plist",
+  ]
 end

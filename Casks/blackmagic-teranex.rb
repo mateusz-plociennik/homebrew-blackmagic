@@ -36,4 +36,6 @@ cask "blackmagic-teranex" do
               "/Applications/Blackmagic Teranex",
               "/Library/Application Support/Blackmagic Design/Teranex",
             ]
+
+  zap trash: "~/Library/Preferences/com.blackmagic-design.Teranex Setup.plist"
 end

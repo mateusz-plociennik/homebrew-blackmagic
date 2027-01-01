@@ -33,4 +33,10 @@ cask "blackmagic-microphone" do
               "^com\\.blackmagic-design\\.AmbisonicAssets$",
               "^com\\.blackmagic-design\\.AmbisonicUninstaller$",
             ]
+
+  zap trash: [
+    "~/Library/Caches/Blackmagic Microphone Setup",
+    "~/Library/Preferences/com.blackmagic-design.AmbisonicRecorder.plist",
+    "~/Library/Preferences/com.blackmagic-design.Microphone Setup.plist",
+  ]
 end

@@ -31,4 +31,9 @@ cask "blackmagic-camera-prodock" do
               "^com\\.blackmagic-design\\.StoneCutterAssets$",
               "^com\\.blackmagic-design\\.StoneCutterUninstaller$",
             ]
+
+  zap trash: [
+    "~/Library/Caches/Camera ProDock Setup",
+    "~/Library/Preferences/com.blackmagic-design.Camera ProDock Setup.plist",
+  ]
 end
