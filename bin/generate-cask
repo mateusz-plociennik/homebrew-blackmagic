@@ -6,7 +6,9 @@
 # products with neither a cask nor a recorded reason (#11). Run with `brew ruby`:
 #
 #   brew ruby bin/generate-cask "Blackmagic Ethernet Switch"
-#   brew ruby bin/generate-cask --report-missing
+#   brew ruby -- bin/generate-cask --report-missing
+#
+# `--` stops `brew ruby` from reading the flag as its own.
 #
 # Runs locally, not in CI — introspection means downloading 350 MB-several GB per product, and
 # you're downloading it locally to install-verify anyway.
@@ -17,7 +19,7 @@ def usage
   <<~USAGE
     Usage:
       brew ruby bin/generate-cask "<Product Name>" [<version>]
-      brew ruby bin/generate-cask --report-missing
+      brew ruby -- bin/generate-cask --report-missing
   USAGE
 end
 
