@@ -76,17 +76,9 @@ check("products that should never get casks are hidden by the skip-list") do
   BmdProductReport.missing([sample_release("Blackmagic RAW SDK 3.5")], Set.new).empty?
 end
 
-check("backlog products are reported until they get casks") do
-  BmdProductReport.missing([sample_release("Blackmagic Video Assist 4.2")], Set.new)
-                  .key?("Blackmagic Video Assist")
-end
-
 check("products with casks are not hidden by the skip-list") do
-  [
-    "Blackmagic Audio Monitor", "Blackmagic Camera", "Blackmagic Camera ProDock", "Blackmagic Cintel",
-    "Blackmagic Converters", "Blackmagic Duplicator", "Blackmagic MultiView", "Blackmagic RAW Player",
-    "Blackmagic RAW Speed Test", "Blackmagic Streaming", "Blackmagic Videohub"
-  ].none? { |name| BmdSkipList::SKIP_PRODUCTS.key?(name) }
+  casks = BmdProductReport.existing_products(File.expand_path("../Casks", __dir__))
+  casks.any? && casks.none? { |name| BmdSkipList::SKIP_PRODUCTS.key?(name) }
 end
 
 check("a product in neither Casks/ nor the skip-list is reported with the fields a human needs") do

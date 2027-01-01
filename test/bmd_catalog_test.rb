@@ -26,12 +26,10 @@ CAMERA = BmdCatalog.release_regex("Blackmagic Camera").freeze
 RESOLVE = BmdCatalog.release_regex("DaVinci Resolve").freeze
 
 # The suffixless shape, which is all `blackmagic-ethernet-switch` has ever seen.
-check("matches a bare `<product> <version>` name") { "Blackmagic Ethernet Switch 1.2" =~ ETHERNET }
 check("captures the version from a bare name") { "Blackmagic Ethernet Switch 1.2"[ETHERNET, 1] == "1.2" }
 
 # The regression this whole change exists for: point releases carry ` Update`, and a regex that
 # missed them left a cask pinned at its last suffixless release with nothing reporting a problem.
-check("matches an ` Update` release") { "Blackmagic Camera 10.2.2 Update" =~ CAMERA }
 check("captures the version from an ` Update` release") do
   "Blackmagic Camera 10.2.2 Update"[CAMERA, 1] == "10.2.2"
 end

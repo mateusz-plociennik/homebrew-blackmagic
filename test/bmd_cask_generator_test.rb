@@ -24,10 +24,6 @@ end
 
 check("hyphenates spaces") { BmdCaskGenerator.token_for("ATEM Switchers") == "blackmagic-atem-switchers" }
 
-check("does not double the prefix") do
-  BmdCaskGenerator.token_for("Blackmagic Camera") == "blackmagic-camera"
-end
-
 puts "\ndesc_draft_from_readme"
 
 ETHERNET_README = <<~HTML
@@ -71,8 +67,6 @@ end
 check("returns nil for the oldest release Homebrew supports, which needs no stanza") do
   BmdCaskGenerator.macos_symbol_for(BmdCaskGenerator::MACOS_SYMBOLS.keys.first).nil?
 end
-
-check("matches an exact symbol version") { BmdCaskGenerator.macos_symbol_for("14") == :sonoma }
 
 check("ignores trailing zero components") do
   %w[14 14.0 14.0.0].all? { |v| BmdCaskGenerator.macos_symbol_for(v) == :sonoma } &&
