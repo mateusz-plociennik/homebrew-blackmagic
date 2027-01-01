@@ -50,6 +50,12 @@ check("no cask deletes the payload of the RAW and Fairlight driver receipts that
   bad.empty? || raise(bad.map(&:token).join(", "))
 end
 
+# Fusion's `Assets` receipts list the `Templates.drfx` that Studio and Render Node both install.
+check("no cask deletes the payload of a Fusion Assets receipt") do
+  bad = casks.select { |cask| pkgutil_patterns(cask).any?(/Fusion\d+\w*Assets/) }
+  bad.empty? || raise(bad.map(&:token).join(", "))
+end
+
 check("casks that remove the same receipt, job or path conflict with each other") do
   bad = casks.permutation(2).select do |a, b|
     removals(a).any? { |item| removals(b).any? { |other| overlap?(item, other) } } &&
@@ -58,7 +64,7 @@ check("casks that remove the same receipt, job or path conflict with each other"
   bad.empty? || raise(bad.map { |a, b| "#{a.token} must conflict with #{b.token}" }.join(", "))
 end
 
-# Products without a cask here, such as Fusion, have no conflict for the check above to find.
+# Products without a cask here, such as Fusion Render Node, have no conflict for the check above to find.
 check("casks that bundle only their own product remove nothing that is named after another one") do
   own = { "control-for-arduino" => /CameraControl/, "hyperdeck" => /hyperdeck/i, "smartview" => /smartview/i,
           "teranex" => /teranex/i, "ultimatte" => /ultimatte|smartremote/i, "ultimatte-12" => /ultimatte/i,
@@ -74,6 +80,9 @@ check("casks delete only exact paths, never the home folder or a folder that oth
     "/Applications/Avid Media Composer/SupportingFiles/Machine_Templates",
     raw_apps,
     "/Library/Application Support/Blackmagic Design",
+    # Resolve and Fusion keep their shared licence in these two.
+    "/Library/Application Support/Blackmagic Design/DaVinci Resolve",
+    "/Library/Application Support/Reprise",
     "/Library/Extensions/CrystalDriver.kext",
     "/Library/OFX/Plugins",
   ]
