@@ -136,7 +136,7 @@ check("zap paths are exact and belong to one product") do
   end
   wildcards = casks.select { |cask| zap_paths.call(cask).any?(/[*?\[{]/) }.map(&:token)
   shared = casks.combination(2).select do |a, b|
-    zap_paths.call(a).intersect?(zap_paths.call(b)) &&
+    zap_paths.call(a).any? { |path| zap_paths.call(b).any? { |other| overlap?(path, other) } } &&
       Array(a.conflicts_with&.fetch(:cask, nil)).exclude?(b.token)
   end
   bad = wildcards + shared.map { |a, b| "#{a.token} and #{b.token}" }
