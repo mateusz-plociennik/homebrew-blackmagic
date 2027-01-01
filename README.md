@@ -47,11 +47,14 @@ All official Blackmagic Design licensing terms apply.
 | `blackmagic-control-for-arduino` | Control for Arduino | Updater and Arduino library for the Blackmagic 3G-SDI Shield |
 | `blackmagic-converters` | Blackmagic Converters | Utility for updating and managing Blackmagic converters |
 | `blackmagic-davinci-resolve` | DaVinci Resolve | Color grading, editing, visual effects and audio post production suite |
+| `blackmagic-davinci-resolve-project-server` | DaVinci Resolve Project Server | Host for shared project libraries |
 | `blackmagic-davinci-resolve-studio` | DaVinci Resolve Studio | Color grading, editing, visual effects and audio post production suite |
 | `blackmagic-desktop-video` | Desktop Video | Video capture and playback software for Blackmagic hardware |
 | `blackmagic-duplicator` | Blackmagic Duplicator | Utility for updating Blackmagic Duplicator 4K hardware |
 | `blackmagic-egpu` | Blackmagic eGPU | Firmware updater files for Blackmagic eGPU and eGPU Pro |
 | `blackmagic-ethernet-switch` | Blackmagic Ethernet Switch | Setup and monitoring utility for Blackmagic Ethernet Switch hardware |
+| `blackmagic-fairlight-live` | Fairlight Live | Live audio mixing software |
+| `blackmagic-fusion-connect` | Fusion Connect | Avid Media Composer plug-in that sends clips to Fusion |
 | `blackmagic-fusion-studio` | Fusion Studio | Visual effects and motion graphics compositing software |
 | `blackmagic-hyperdeck` | HyperDeck | Utility for updating Blackmagic HyperDeck recorders |
 | `blackmagic-microphone` | Blackmagic Microphone | Setup utility and recorder for the Blackmagic Ambisonic Microphone |
@@ -68,8 +71,13 @@ All official Blackmagic Design licensing terms apply.
 | `blackmagic-videohub` | Blackmagic Videohub | Control, setup and update utilities for Videohub routers and hardware panels |
 | `blackmagic-web-presenter` | Blackmagic Web Presenter | Setup utility for Blackmagic Web Presenter hardware |
 
-`blackmagic-davinci-resolve` needs your [registration details](#registration-details). All other
-casks download anonymously.
+These casks need your [registration details](#registration-details). All other casks download
+anonymously.
+
+- `blackmagic-davinci-resolve`
+- `blackmagic-davinci-resolve-project-server`
+- `blackmagic-fairlight-live`
+- `blackmagic-fusion-connect`
 
 ## Uninstall
 
@@ -89,6 +97,15 @@ Some casks install a full vendor bundle:
   Mac and enter your password when macOS asks, then restart.
 - `blackmagic-davinci-resolve` and `blackmagic-davinci-resolve-studio` also install control panel
   support, the Fairlight Audio Accelerator driver and the Blackmagic RAW Player.
+- `blackmagic-davinci-resolve-project-server` also installs a PostgreSQL server. Uninstalling the cask
+  keeps that server and its databases, because they hold your project libraries. Its installer needs
+  Rosetta 2 on Apple Silicon.
+- `blackmagic-fairlight-live` also installs Fairlight Live audio panel support, and Apple's ASAF audio
+  plug-ins when they are missing or older. Uninstalling it keeps the ASAF plug-ins, which DaVinci
+  Resolve Studio also uses, and your projects, mixes and snapshots. Its installer needs Rosetta 2 on
+  Apple Silicon.
+- `blackmagic-fusion-connect` is an Intel-only plug-in for Avid Media Composer. Its installer deletes
+  all other Blackmagic Design plug-ins from Avid's AVX2 plug-in folder.
 - `blackmagic-fusion-studio` does not install the Fusion Render Node that is in the same download.
   Uninstalling keeps the licence folder that it shares with DaVinci Resolve, and the template bundle
   that it shares with Render Node.
@@ -128,8 +145,8 @@ download does not grant a software licence. Some products also need a licence or
 example, DaVinci Resolve Studio and Fusion Studio need a licence to activate them, and UltraScope
 needs UltraScope hardware.
 
-Some downloads, for example the free edition of DaVinci Resolve, are available only after
-registration. For these downloads, write your registration details in
+Some downloads, for example the free edition of DaVinci Resolve and Fairlight Live, are available
+only after registration. For these downloads, write your registration details in
 `~/.config/bmd-tap/config.json`:
 
 ```json

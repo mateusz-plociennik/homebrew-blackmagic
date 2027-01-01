@@ -50,6 +50,13 @@ check("no cask deletes the payload of the RAW and Fairlight driver receipts that
   bad.empty? || raise(bad.map(&:token).join(", "))
 end
 
+check("no cask uninstalls or zaps PostgreSQL, whose databases hold Resolve project libraries") do
+  bad = casks.select do |cask|
+    cask.artifacts.grep(Cask::Artifact::AbstractUninstall).any? { |a| a.directives.to_s.include?("/PostgreSQL") }
+  end
+  bad.empty? || raise(bad.map(&:token).join(", "))
+end
+
 # Fusion's `Assets` receipts list the `Templates.drfx` that Studio and Render Node both install.
 check("no cask deletes the payload of a Fusion Assets receipt") do
   bad = casks.select { |cask| pkgutil_patterns(cask).any?(/Fusion\d+\w*Assets/) }
