@@ -1,0 +1,61 @@
+#!/bin/bash
+# Run by bump.yml after `brew bump`: comments the next steps on every open bump PR that has no such
+# comment yet, so one that failed or that a cancelled run never posted is retried.
+# It does not start CI: `bin/factory-pr` does that for every bump PR.
+#
+# Needs REPO (owner/name), TAP, and a `gh` authorised for REPO.
+set -euo pipefail
+: "${REPO:?}" "${TAP:?}"
+
+# Read from ci.yml so the comment and the install job cannot disagree about what is skipped.
+skip=$(sed -n 's/^ *SKIP_CASKS: *//p' "$(dirname "$0")/../.github/workflows/ci.yml")
+# `--limit` because `gh pr list` pages at 30. Assigned, not piped, so a failed snapshot fails the step.
+prs=$(gh pr list --repo "$REPO" --state open --limit 500 --json number,headRefName \
+        --jq '.[] | "\(.number) \(.headRefName)"')
+
+failed=""
+# fd 3, so a `gh` in the loop that reads stdin cannot swallow the rest of the list.
+while read -r pr branch <&3; do
+  [[ "$branch" == bump-* ]] || continue
+  commented=$(gh pr view "$pr" --repo "$REPO" --json comments \
+                --jq '[.comments[] | select(.body | startswith("### Next steps"))] | length')
+  [[ "$commented" == 0 ]] || continue
+
+  diff=$(gh pr diff "$pr" --repo "$REPO")
+  cask=$(sed -n 's|^+++ b/Casks/\(.*\)\.rb$|\1|p' <<<"$diff" | head -1)
+  old=$(sed -n 's/^-  version "\(.*\)"$/\1/p' <<<"$diff")
+  new=$(sed -n 's/^+  version "\(.*\)"$/\1/p' <<<"$diff")
+
+  runs_url="https://github.com/$REPO/actions/workflows/ci.yml?query=branch%3A$branch"
+  comment=$(mktemp)
+  {
+    echo "### Next steps"
+    echo
+    echo "The factory loop starts [CI]($runs_url) on this branch, then a review."
+    echo "CI runs style, audit, the tests, and a real install + uninstall of \`$cask\` on a fresh runner."
+    echo
+    if [[ " $skip " == *" $cask "* ]]; then
+      echo "- [ ] \`$cask\` cannot be installed unattended, so CI skips it. Before merging, run locally:"
+      echo "      \`brew install --cask $TAP/$cask && brew uninstall --cask $TAP/$cask\`"
+    else
+      echo "- CI and review green → the loop merges a same-major bump by itself and hands any other to the owner."
+      echo "  The install proves the \`pkg\` name, the uninstall proves the receipts."
+      echo "- CI red on **install** → this release probably renamed its pkg or receipts. The loop asks Copilot to fix it."
+      echo "  To see what the artifact contains now, scaffold a throwaway copy into a temp dir (downloads the full artifact):"
+      echo "  \`cd \"\$(brew --repo $TAP)\" && brew ruby -e 'require \"./lib/bmd_cask_generator\"; Dir.mktmpdir { |d| puts File.read(BmdCaskGenerator.generate(ARGV[0], version: ARGV[1], casks_dir: d)) }' \"<Product>\" $new\`"
+      echo "  \`<Product>\` is the cask's \`data: { \"product\" => … }\` value. \`bin/generate-cask\` itself refuses an existing cask."
+    fi
+    if [[ "${old%%.*}" != "${new%%.*}" ]]; then
+      echo "- [ ] Major version ($old → $new): check Blackmagic's release notes for a raised macOS minimum."
+      echo "      Bumps never raise \`depends_on\`, and CI's runner is on the newest macOS so it can't catch one."
+    fi
+  } > "$comment"
+  # A failed comment must not stop the remaining PRs.
+  if ! gh pr comment "$pr" --repo "$REPO" --body-file "$comment"; then
+    echo "::warning::Could not comment on #$pr; the next bump run retries."
+    failed="$failed #$pr"
+  fi
+  rm -f "$comment"
+done 3<<<"$prs"
+
+[[ -z "$failed" ]] || { echo "Comment failed for:$failed"; exit 1; }

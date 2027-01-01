@@ -90,15 +90,23 @@ any other leftover or removal of a pre-existing receipt, even if listed. Documen
 installer/uninstaller evidence in the cask; a list is not evidence that shared payload survives.
 Add a cask to `SKIP_CASKS` in `ci.yml` only when it cannot install or uninstall unattended.
 
-To file a GitHub issue that lists the Blackmagic products with no cask and no skip reason, run:
+### Find products with no cask
+
+Each `bump.yml` run, except a **report-only** run, files a GitHub issue that lists new Blackmagic
+products with no cask. To run the report by hand, with a logged-in `gh`:
 
 ```sh
 brew ruby -- bin/generate-cask --report-missing
 ```
 
-It needs a logged-in `gh`. It files nothing if an open issue already lists the same products.
+The report leaves out a product that has one of these:
 
-Skip reasons are in [`lib/bmd_skip_list.rb`](lib/bmd_skip_list.rb).
+- A skip reason in [`lib/bmd_skip_list.rb`](lib/bmd_skip_list.rb).
+- An open issue with the exact title `Cask coverage: <Product Name>`.
+- A row in an open report issue.
+
+A closed issue does not count. If a product will not get a cask, add a skip reason before you close
+its issue. Otherwise the next run reports the product again.
 
 ## Design notes
 
@@ -110,7 +118,7 @@ before you change the download, resolve or config logic.
 | Workflow | Trigger | Function |
 |---|---|---|
 | `ci.yml` | Pull request | Runs the `bin/verify` checks. On macOS, installs and uninstalls each cask that the pull request changes. If the pull request changes the `lib/` code that casks load, it also installs `blackmagic-raw-player`. |
-| `bump.yml` | Monday and Thursday | Runs `brew bump` for each cask and opens a pull request for each new release. Starts `ci.yml` for these pull requests. A release that needs registration uses the `bmd-registration` secrets. If they are not set, it gets a `Manual bump:` issue instead. |
+| `bump.yml` | Monday and Thursday | Runs `brew bump` for each cask and opens a pull request for each new release. The factory loop starts `ci.yml` for them. A release that needs registration uses the `bmd-registration` secrets. If they are not set, it gets a `Manual bump:` issue instead. Files an issue for new products with no cask. |
 | `audit-online.yml` | Monday | Runs `brew audit --cask --online`. This downloads each full artifact. |
 | `copilot-issue.yml` | Issue events | Assigns `ready-for-agent` issues to the Copilot coding agent. After you close a pull request without merging it, start this manually. |
 | `factory-pr.yml` | Every 10 minutes, CI and review completions | Moves each factory pull request one step through the loop below. |
@@ -122,8 +130,9 @@ on it at each further failure, and closes it at the next success.
 To see the result of `bump.yml` without new pull requests, start it manually from the Actions tab
 and select **report-only**.
 
-If a bump pull request gets no CI run on each bump run, close the pull request and delete its
-branch. The next bump run opens it again from `main`.
+If the factory loop cannot start CI for a bump pull request, close the pull request and delete its
+branch. The next bump run opens it again from `main`. If the loop itself is not running, approve the
+pull request's waiting CI run by hand: only that run's checks count for merging.
 
 ## Factory loop
 

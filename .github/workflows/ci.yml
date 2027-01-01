@@ -4,7 +4,7 @@ on:
   # No `push` on main: every change lands via a PR that already ran this, and direct pushes are
   # gated by `.githooks/pre-commit` running `bin/verify`.
   pull_request:
-  # `bump.yml` dispatches this for each bump PR it opens: a PR authored by `GITHUB_TOKEN` only gets a
+  # `bin/factory-pr` dispatches this for bump and Copilot PRs: a PR authored by a bot only gets a
   # `pull_request` run that waits for manual approval, but `workflow_dispatch` is exempt from that rule.
   workflow_dispatch:
     inputs:
