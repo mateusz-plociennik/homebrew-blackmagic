@@ -88,8 +88,8 @@ brew uninstall --cask blackmagic-audio-monitor
 Some casks install a full vendor bundle:
 
 - `blackmagic-camera` and `blackmagic-video-assist` also install the Blackmagic RAW tools and
-  plug-ins. Uninstalling either removes them, but keeps the RAW apps if DaVinci Resolve uses them. If
-  you have both casks and uninstall one, run `brew reinstall --cask` on the other to restore them.
+  plug-ins. If you have both casks, those files stay until you uninstall the second one. The RAW apps
+  also stay while DaVinci Resolve uses them.
 - `blackmagic-cintel` also installs Desktop Video drivers, Media Express and Disk Speed Test.
 - `blackmagic-desktop-video` also installs Media Express and Disk Speed Test. It cannot coexist with
   `blackmagic-cintel`, which has its own copy of the same packages. It needs macOS 26 Tahoe or later.
