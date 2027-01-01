@@ -25,6 +25,11 @@ def removals(cask)
   uninstall_directives(cask).values_at(:pkgutil, :launchctl, :quit).flatten.compact + deleted_paths(cask)
 end
 
+# Whether removing one of these also removes the other: the same item, or a folder and its content.
+def overlap?(item, other)
+  "#{item}/".start_with?("#{other}/") || "#{other}/".start_with?("#{item}/")
+end
+
 casks = Dir[File.expand_path("../Casks/*.rb", __dir__)].map { |path| load_cask(File.basename(path, ".rb")) }
 
 # Every cask. `pkgutil:` deletes the matched receipts' files, so these guard other products' payload.
@@ -47,7 +52,7 @@ end
 
 check("casks that remove the same receipt, job or path conflict with each other") do
   bad = casks.permutation(2).select do |a, b|
-    removals(a).any? { |item| removals(b).any? { |other| "#{other}/".start_with?("#{item}/") } } &&
+    removals(a).any? { |item| removals(b).any? { |other| overlap?(item, other) } } &&
       Array(a.conflicts_with&.fetch(:cask, nil)).exclude?(b.token)
   end
   bad.empty? || raise(bad.map { |a, b| "#{a.token} must conflict with #{b.token}" }.join(", "))
@@ -74,7 +79,8 @@ check("casks delete only exact paths, never the home folder or a folder that oth
   ]
   bad = casks.flat_map do |cask|
     unsafe = deleted_paths(cask).select do |path|
-      path.match?(/[*?\[{]/) || path.start_with?("~", "/Users/", "#{raw_apps}/") ||
+      path.match?(/[*?\[{]/) || path.start_with?("~") || path != File.expand_path(path) ||
+        "#{path}/".start_with?("/Users/", "#{raw_apps}/") ||
         shared.any? { |folder| "#{folder}/".start_with?("#{path}/") }
     end
     unsafe.map { |path| "#{cask.token}: #{path}" }
@@ -82,7 +88,8 @@ check("casks delete only exact paths, never the home folder or a folder that oth
   bad.empty? || raise(bad.join(", "))
 end
 
-check("vendor scripts run as root, in the right order, with their own resources as the second argument") do
+# A relative path is inside the cask's own download.
+check("vendor scripts are the product's own, run as root in the right order, and get their resources") do
   names = { early_script: "uninstall_uid_root.sh", script: "uninstall.sh" }
   bad = casks.reject do |cask|
     names.all? do |directive, name|
@@ -90,7 +97,9 @@ check("vendor scripts run as root, in the right order, with their own resources 
       next true unless script
 
       folder, file = File.split(script.fetch(:executable))
-      file == name && script[:sudo] && [nil, ["", "#{cask.staged_path}/#{folder}"]].include?(script[:args])
+      own = !folder.start_with?("/") || folder.start_with?("/Applications/Blackmagic #{cask.name.first}/")
+      own && folder.split("/").exclude?("..") && file == name && script[:sudo] &&
+        [nil, ["", "#{cask.staged_path}/#{folder}"]].include?(script[:args])
     end
   end
   bad.empty? || raise(bad.map(&:token).join(", "))
