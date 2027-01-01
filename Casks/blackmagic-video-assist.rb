@@ -22,26 +22,26 @@ cask "blackmagic-video-assist" do
 
   pkg "Install Video Assist #{version}.pkg"
 
-  # Forget, rather than pkgutil-uninstall, the RAW receipts: the vendor script decides which shared
-  # apps Resolve still needs, and deleting their receipt payload would undo that. Same policy as
-  # `blackmagic-camera`, which bundles the same two packages.
+  # The RAW files and receipts are shared with `blackmagic-camera`, which explains these steps.
   uninstall_postflight_steps do
-    if_path_exists "/var/db/receipts/com.blackmagic-design.BlackmagicRaw.plist" do
-      run "/usr/sbin/pkgutil", args: ["--forget", "com.blackmagic-design.BlackmagicRaw"], sudo: true
-    end
-    if_path_exists "/var/db/receipts/com.blackmagic-design.BlackmagicRawSDK.plist" do
-      run "/usr/sbin/pkgutil", args: ["--forget", "com.blackmagic-design.BlackmagicRawSDK"], sudo: true
+    unless_path_exists "/var/db/receipts/com.blackmagic-design.Cameras.plist" do
+      unless_path_exists "/var/db/receipts/com.blackmagic-design.BlackmagicRawUninstaller.plist" do
+        run "Uninstall Video Assist.app/Contents/Resources/uninstall3.sh", base: :staged_path, sudo: true
+        if_path_exists "/var/db/receipts/com.blackmagic-design.BlackmagicRaw.plist" do
+          run "/usr/sbin/pkgutil", args: ["--forget", "com.blackmagic-design.BlackmagicRaw"], sudo: true
+        end
+        if_path_exists "/var/db/receipts/com.blackmagic-design.BlackmagicRawSDK.plist" do
+          run "/usr/sbin/pkgutil", args: ["--forget", "com.blackmagic-design.BlackmagicRawSDK"], sudo: true
+        end
+      end
     end
   end
 
-  # Vendor uninstall1.sh removes the Video Assist app and support files; uninstall3.sh removes the
-  # RAW SDK, NLE plug-ins and camera datapacks, keeping the RAW apps only when Resolve uses them.
-  # It does not check for `blackmagic-camera`, so with both installed it also deletes that cask's RAW
-  # files; the Camera script does the same in reverse.
-  # For receipt-only cleanup, remove this script directive; the shared RAW files then remain.
+  # `uninstall1.sh` removes the Video Assist app and support files. The vendor's `uninstall.sh` also runs
+  # `uninstall3.sh`, for the RAW files; the steps above decide about that one.
+  # For receipt-only cleanup, remove this script directive and the RAW script step above.
   uninstall script:  {
-              executable: "Uninstall Video Assist.app/Contents/Resources/uninstall.sh",
-              args:       ["", "#{staged_path}/Uninstall Video Assist.app/Contents/Resources"],
+              executable: "Uninstall Video Assist.app/Contents/Resources/uninstall1.sh",
               sudo:       true,
             },
             pkgutil: [
