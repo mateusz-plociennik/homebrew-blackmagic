@@ -118,7 +118,7 @@ before you change the download, resolve or config logic.
 | Workflow | Trigger | Function |
 |---|---|---|
 | `ci.yml` | Pull request | Runs the `bin/verify` checks. On macOS, installs and uninstalls each cask that the pull request changes. If the pull request changes the `lib/` code that casks load, it also installs `blackmagic-raw-player`. |
-| `bump.yml` | Monday and Thursday | Runs `brew bump` for each cask and opens a pull request for each new release. The factory loop starts `ci.yml` for them. A release that needs registration uses the `bmd-registration` secrets. If they are not set, it gets a `Manual bump:` issue instead. Files an issue for new products with no cask. |
+| `bump.yml` | Monday and Thursday | Runs `brew bump` for each cask and opens a pull request for each new release. The factory loop starts `ci.yml` for them. A release that needs registration uses the `bmd-registration` secrets. If they are not set, or the release has a licence agreement, it gets a `Manual bump:` issue instead. Files an issue for new products with no cask. |
 | `audit-online.yml` | Monday | Runs `brew audit --cask --online`. This downloads each full artifact. |
 | `copilot-issue.yml` | Issue events | Assigns `ready-for-agent` issues to the Copilot coding agent. After you close a pull request without merging it, start this manually. |
 | `factory-pr.yml` | Every 10 minutes, CI and review completions | Moves each factory pull request one step through the loop below. |
@@ -193,7 +193,7 @@ details are never in the repository.
 Each run that downloads such a release registers you with Blackmagic again. So `audit-online.yml`
 downloads only DaVinci Resolve each week, and lists the other registration casks in its `SKIP_CASKS`.
 Add a new registration cask there and in `ci.yml`. The environment cannot
-accept licence terms (`agreeToTerms`), so a release that needs terms still fails in CI.
+accept licence terms (`agreeToTerms`). So each new release that needs them gets a `Manual bump:` issue.
 
 ## Issues and labels
 

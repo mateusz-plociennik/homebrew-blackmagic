@@ -40,6 +40,12 @@ REGISTRATION_OUT = <<~OUT
   ::error::This download requires registration with Blackmagic Design, and 8 of the
 OUT
 
+LICENCE_OUT = <<~OUT
+  Current cask version:     6.1
+  Latest livecheck version: 6.2
+  Error: "Blackmagic RAW 6.2" requires accepting Blackmagic Design's licence agreement.
+OUT
+
 def with_stubs(casks: [], outputs: {}, failing: [], issues: nil)
   Dir.mktmpdir do |dir|
     { "brew" => BUMP_STUB_BREW, "gh" => BUMP_STUB_GH }.each do |name, body|
@@ -91,6 +97,12 @@ check("a cask needing registration files a manual-bump issue and does not fail t
     c.include?("issue create") && c.include?("Manual bump: blackmagic-davinci-resolve 21.1.1")
   end &&
     calls.any? { |c| c.include?("bump --cask --open-pr --no-fork o/t/blackmagic-z") }
+end
+
+check("a cask with a licence agreement files a manual-bump issue and does not fail the run") do
+  ok, calls = bump(casks: %w[blackmagic-raw], failing: %w[blackmagic-raw],
+                   outputs: { "blackmagic-raw" => LICENCE_OUT })
+  ok && calls.any? { |c| c.include?("issue create") && c.include?("Manual bump: blackmagic-raw 6.2") }
 end
 
 check("an existing manual-bump issue, even closed, is not filed again") do

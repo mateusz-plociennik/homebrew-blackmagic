@@ -93,8 +93,12 @@ check("casks delete only exact paths, never the home folder or a folder that oth
     "/Library/Extensions/CrystalDriver.kext",
     "/Library/OFX/Plugins",
   ]
+  # To the Trash only: its installer cannot unpack a new version over this folder.
+  trashed = { "blackmagic-fairlight-sound-library" => ["~/Movies/Fairlight Sound Library"] }
   bad = casks.flat_map do |cask|
-    unsafe = deleted_paths(cask).select do |path|
+    deleted = Array(uninstall_directives(cask)[:delete]).map { |path| path.to_s.chomp("/") }
+    allowed = trashed.fetch(cask.token, []) - deleted
+    unsafe = (deleted_paths(cask) - allowed).select do |path|
       path.match?(/[*?\[{]/) || path.start_with?("~") || path != File.expand_path(path) ||
         "#{path}/".start_with?("/Users/", "#{raw_apps}/") ||
         shared.any? { |folder| "#{folder}/".start_with?("#{path}/") }
@@ -106,8 +110,10 @@ end
 
 # A relative path is inside the cask's own download.
 check("vendor scripts are the product's own, run as root in the right order, and get their resources") do
-  names = { early_script: "uninstall_uid_root.sh", script: "uninstall.sh" }
   bad = casks.reject do |cask|
+    # These two run the vendor's RAW script separately; see the RAW checks below.
+    main = %w[blackmagic-camera blackmagic-video-assist].include?(cask.token) ? "uninstall1.sh" : "uninstall.sh"
+    names = { early_script: "uninstall_uid_root.sh", script: main }
     names.all? do |directive, name|
       script = uninstall_directives(cask)[directive]
       next true unless script
@@ -164,28 +170,35 @@ check("the README lists every cask") do
   missing.empty? || raise(missing.join(", "))
 end
 
-# Casks that run the vendor script and bundle the shared RAW packages.
-{ "blackmagic-camera" => "Uninstall Cameras.app", "blackmagic-video-assist" => "Uninstall Video Assist.app" }
-  .each do |token, app|
+# Products that install the same RAW files and receipts: a receipt of its own, and its vendor RAW script.
+raw_products = {
+  "blackmagic-camera"       => ["Cameras", "Uninstall Cameras.app/Contents/Resources/uninstall4.sh"],
+  "blackmagic-video-assist" => ["VideoAssist", "Uninstall Video Assist.app/Contents/Resources/uninstall3.sh"],
+  "blackmagic-raw"          => [
+    "BlackmagicRawUninstaller", "Uninstall Blackmagic RAW.app/Contents/Resources/uninstall.sh"
+  ],
+}
+raw_owners = raw_products.values.map(&:first)
+raw_receipts = %w[BlackmagicRaw BlackmagicRawSDK]
+raw_products.each do |token, (own_receipt, raw_script)|
+  check("#{token} removes the shared RAW files and receipts only when no other RAW product is installed") do
     cask = load_cask(token)
+    plist = ->(receipt) { "/var/db/receipts/com.blackmagic-design.#{receipt}.plist" }
+    last_one = (raw_owners - [own_receipt]).map { |receipt| ["unless_exists", plist.call(receipt)] }
+    expected = [[raw_script, [], last_one]] + raw_receipts.map do |receipt|
+      forget = ["--forget", "com.blackmagic-design.#{receipt}"]
+      ["/usr/sbin/pkgutil", forget, [*last_one, ["if_exists", plist.call(receipt)]]]
+    end
+
     steps = cask.artifacts.grep(Cask::Artifact::UninstallPostflightSteps).fetch(0).steps
-
-    check("#{token} invokes the vendor wrapper with its resources as the second argument") do
-      uninstall_directives(cask).fetch(:script) == {
-        executable: "#{app}/Contents/Resources/uninstall.sh",
-        args:       ["", "#{cask.staged_path}/#{app}/Contents/Resources"],
-        sudo:       true,
-      }
+    actual = steps.map do |step|
+      guards = step.fetch("guards").map { |guard| guard.values_at("condition", "path") }
+      [step.fetch("command").fetch("path"), step.fetch("args", []), guards]
     end
-
-    check("#{token} forgets only the two bundled RAW receipts, guarded by their existence") do
-      steps.length == 2 && steps.zip(%w[BlackmagicRaw BlackmagicRawSDK]).all? do |step, receipt|
-        step.fetch("type") == "run" && step.fetch("args") == ["--forget", "com.blackmagic-design.#{receipt}"] &&
-          step.fetch("sudo") && !step.fetch("allow_failure", false) &&
-          step.fetch("guards").fetch(0).fetch("path") == "/var/db/receipts/com.blackmagic-design.#{receipt}.plist"
-      end
-    end
+    actual == expected && steps.all? { |step| step["sudo"] && !step["allow_failure"] } &&
+      pkgutil_patterns(cask).include?("^com\\.blackmagic-design\\.#{own_receipt}$")
   end
+end
 
 cintel, desktop_video = %w[blackmagic-cintel blackmagic-desktop-video].map { |token| load_cask(token) }
 cintel_uninstall, desktop_video_uninstall = [cintel, desktop_video].map { |cask| uninstall_directives(cask) }

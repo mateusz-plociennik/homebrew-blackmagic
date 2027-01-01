@@ -22,24 +22,30 @@ cask "blackmagic-camera" do
 
   pkg "Install Cameras #{version}.pkg"
 
-  # Forget, rather than pkgutil-uninstall, RAW receipts: the vendor script decides which
-  # shared apps Resolve still needs. Deleting their receipt payload would undo that decision.
+  # Video Assist and Blackmagic RAW install the same RAW files and receipts. Each has a receipt of its
+  # own, so the last product to go runs the vendor's RAW script, `uninstall4.sh` here. It removes the
+  # RAW SDK, NLE plug-ins and camera datapacks, and keeps the RAW apps while Resolve uses them. So
+  # forget the RAW receipts: to pkgutil-uninstall them would delete the apps that the script keeps.
+  # The script stops with an error if Avid Media Composer or Premiere Pro does not quit.
   uninstall_postflight_steps do
-    if_path_exists "/var/db/receipts/com.blackmagic-design.BlackmagicRaw.plist" do
-      run "/usr/sbin/pkgutil", args: ["--forget", "com.blackmagic-design.BlackmagicRaw"], sudo: true
-    end
-    if_path_exists "/var/db/receipts/com.blackmagic-design.BlackmagicRawSDK.plist" do
-      run "/usr/sbin/pkgutil", args: ["--forget", "com.blackmagic-design.BlackmagicRawSDK"], sudo: true
+    unless_path_exists "/var/db/receipts/com.blackmagic-design.VideoAssist.plist" do
+      unless_path_exists "/var/db/receipts/com.blackmagic-design.BlackmagicRawUninstaller.plist" do
+        run "Uninstall Cameras.app/Contents/Resources/uninstall4.sh", base: :staged_path, sudo: true
+        if_path_exists "/var/db/receipts/com.blackmagic-design.BlackmagicRaw.plist" do
+          run "/usr/sbin/pkgutil", args: ["--forget", "com.blackmagic-design.BlackmagicRaw"], sudo: true
+        end
+        if_path_exists "/var/db/receipts/com.blackmagic-design.BlackmagicRawSDK.plist" do
+          run "/usr/sbin/pkgutil", args: ["--forget", "com.blackmagic-design.BlackmagicRawSDK"], sudo: true
+        end
+      end
     end
   end
 
-  # Vendor uninstall1.sh removes Cameras apps/support; uninstall4.sh also removes RAW SDK,
-  # NLE plug-ins and camera datapacks, keeping RAW player apps only when Resolve uses them.
-  # It does not check for `blackmagic-video-assist`, which then loses its RAW files too.
-  # Comment out script to revert to receipt-only cleanup, but shared RAW files will remain.
+  # The vendor's `uninstall.sh` runs `uninstall4.sh`, then `uninstall1.sh`, which removes the Camera
+  # Setup app and support files. Run only the second here; the steps above decide about the first.
+  # For receipt-only cleanup, remove this script directive and the RAW script step above.
   uninstall script:  {
-              executable: "Uninstall Cameras.app/Contents/Resources/uninstall.sh",
-              args:       ["", "#{staged_path}/Uninstall Cameras.app/Contents/Resources"],
+              executable: "Uninstall Cameras.app/Contents/Resources/uninstall1.sh",
               sudo:       true,
             },
             pkgutil: [
