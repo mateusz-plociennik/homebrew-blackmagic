@@ -170,8 +170,11 @@ end
 raw_products = {
   "blackmagic-camera"       => ["Cameras", "Uninstall Cameras.app/Contents/Resources/uninstall4.sh"],
   "blackmagic-video-assist" => ["VideoAssist", "Uninstall Video Assist.app/Contents/Resources/uninstall3.sh"],
+  "blackmagic-raw"          => [
+    "BlackmagicRawUninstaller", "Uninstall Blackmagic RAW.app/Contents/Resources/uninstall.sh"
+  ],
 }
-raw_owners = [*raw_products.values.map(&:first), "BlackmagicRawUninstaller"]
+raw_owners = raw_products.values.map(&:first)
 raw_receipts = %w[BlackmagicRaw BlackmagicRawSDK]
 raw_products.each do |token, (own_receipt, raw_script)|
   check("#{token} removes the shared RAW files and receipts only when no other RAW product is installed") do

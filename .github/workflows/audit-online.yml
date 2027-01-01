@@ -39,7 +39,7 @@ env:
   # these would do it every week. Resolve stays in to prove that path still works, with the owner's
   # details from the `bmd-registration` environment, see the Audit step (#107). `bump.yml` downloads the
   # skipped ones when a new version is out.
-  SKIP_CASKS: blackmagic-davinci-resolve-project-server blackmagic-fairlight-live blackmagic-fusion-connect
+  SKIP_CASKS: blackmagic-davinci-resolve-project-server blackmagic-fairlight-live blackmagic-fusion-connect blackmagic-raw
 
 jobs:
   audit:
