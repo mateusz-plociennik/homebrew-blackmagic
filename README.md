@@ -53,6 +53,7 @@ All official Blackmagic Design licensing terms apply.
 | `blackmagic-egpu` | Blackmagic eGPU | Firmware updater files for Blackmagic eGPU and eGPU Pro |
 | `blackmagic-ethernet-switch` | Blackmagic Ethernet Switch | Setup and monitoring utility for Blackmagic Ethernet Switch hardware |
 | `blackmagic-hyperdeck` | HyperDeck | Utility for updating Blackmagic HyperDeck recorders |
+| `blackmagic-microphone` | Blackmagic Microphone | Setup utility and recorder for the Blackmagic Ambisonic Microphone |
 | `blackmagic-multiview` | Blackmagic MultiView | Utility for updating Blackmagic MultiView hardware |
 | `blackmagic-raw-player` | Blackmagic RAW Player | Player for Blackmagic RAW video files |
 | `blackmagic-raw-speed-test` | Blackmagic RAW Speed Test | CPU and GPU benchmark for Blackmagic RAW decoding |
