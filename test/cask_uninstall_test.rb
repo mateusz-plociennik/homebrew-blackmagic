@@ -93,8 +93,11 @@ check("casks delete only exact paths, never the home folder or a folder that oth
     "/Library/Extensions/CrystalDriver.kext",
     "/Library/OFX/Plugins",
   ]
+  # To the Trash only: its installer cannot unpack a new version over this folder.
+  trashed = { "blackmagic-fairlight-sound-library" => ["~/Movies/Fairlight Sound Library"] }
   bad = casks.flat_map do |cask|
-    unsafe = deleted_paths(cask).select do |path|
+    allowed = trashed.fetch(cask.token, []) - Array(uninstall_directives(cask)[:delete])
+    unsafe = (deleted_paths(cask) - allowed).select do |path|
       path.match?(/[*?\[{]/) || path.start_with?("~") || path != File.expand_path(path) ||
         "#{path}/".start_with?("/Users/", "#{raw_apps}/") ||
         shared.any? { |folder| "#{folder}/".start_with?("#{path}/") }

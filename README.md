@@ -54,6 +54,7 @@ All official Blackmagic Design licensing terms apply.
 | `blackmagic-egpu` | Blackmagic eGPU | Firmware updater files for Blackmagic eGPU and eGPU Pro |
 | `blackmagic-ethernet-switch` | Blackmagic Ethernet Switch | Setup and monitoring utility for Blackmagic Ethernet Switch hardware |
 | `blackmagic-fairlight-live` | Fairlight Live | Live audio mixing software |
+| `blackmagic-fairlight-sound-library` | Blackmagic Fairlight Sound Library | Sound effects for the Fairlight page in DaVinci Resolve |
 | `blackmagic-fusion-connect` | Fusion Connect | Avid Media Composer plug-in that sends clips to Fusion |
 | `blackmagic-fusion-studio` | Fusion Studio | Visual effects and motion graphics compositing software |
 | `blackmagic-hyperdeck` | HyperDeck | Utility for updating Blackmagic HyperDeck recorders |
@@ -78,6 +79,7 @@ anonymously.
 - `blackmagic-davinci-resolve`
 - `blackmagic-davinci-resolve-project-server`
 - `blackmagic-fairlight-live`
+- `blackmagic-fairlight-sound-library` (also needs you to [accept its licence agreement](#licence-agreements))
 - `blackmagic-fusion-connect`
 - `blackmagic-raw` (also needs you to [accept its licence agreement](#licence-agreements))
 
@@ -106,6 +108,9 @@ Some casks install a full vendor bundle:
   plug-ins when they are missing or older. Uninstalling it keeps the ASAF plug-ins, which DaVinci
   Resolve Studio also uses, and your projects, mixes and snapshots. Its installer needs Rosetta 2 on
   Apple Silicon.
+- `blackmagic-fairlight-sound-library` puts 1.5 GB of sounds in `~/Movies/Fairlight Sound Library`.
+  Uninstalling or upgrading moves that folder to the Trash, with any files that you added. Its
+  installer needs Rosetta 2 on Apple Silicon.
 - `blackmagic-fusion-connect` is an Intel-only plug-in for Avid Media Composer. Its installer deletes
   all other Blackmagic Design plug-ins from Avid's AVX2 plug-in folder.
 - `blackmagic-fusion-studio` does not install the Fusion Render Node that is in the same download.
@@ -197,7 +202,8 @@ these steps:
 The tap reads this key only from the config file. No environment variable sets it. The tap tells
 Blackmagic that you accept the licence, so you must accept it deliberately. It applies to every
 release that has an agreement, including later ones, so remove it after the install if you do not
-want that. At this time, only `blackmagic-raw` uses a download-time licence agreement.
+want that. At this time, only `blackmagic-fairlight-sound-library` and `blackmagic-raw` use a
+download-time licence agreement.
 
 Some installers present their own licence agreements, which you must review and accept yourself.
 For example, Ultimatte's cask documents its bundled agreement in a caveat, and Control for
