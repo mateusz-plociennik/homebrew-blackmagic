@@ -53,7 +53,7 @@ cask "blackmagic-davinci-resolve-lite" do
     requires_rosetta
     <<~EOS
       This is a 2015 release. macOS 10.15 Catalina and later cannot run its 32-bit QuickTime decoder.
-      On macOS 26, its PostgreSQL installer also failed, so it may have no project database.
+      On macOS 26 its PostgreSQL installer also fails, so it keeps projects in its own disk database.
       For the current free edition, install blackmagic-davinci-resolve instead.
 
       Uninstalling keeps your projects, and any PostgreSQL server that the installer added.
