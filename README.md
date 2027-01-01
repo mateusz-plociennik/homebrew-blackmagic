@@ -138,6 +138,10 @@ products again. Items that the vendor uninstaller keeps, for example the Blackma
 installed and keep their package receipts. The cask files contain notes that tell you how to change
 this policy.
 
+Homebrew uninstalls a cask with the steps that it saved at install time. If you installed
+`blackmagic-camera` or `blackmagic-video-assist` before February 2027, run `brew reinstall --cask` on
+it once. Until then, uninstalling it still removes the RAW files that other casks use.
+
 ## Registration details
 
 Most Blackmagic downloads are anonymous. You can install them with no configuration. An anonymous
